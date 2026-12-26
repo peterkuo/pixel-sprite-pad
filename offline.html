@@ -1,0 +1,4406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Pixel Art Pad — a clean, offline pixel art and sprite animation editor with layers, palette lock, symmetry, and crisp PNG or GIF export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pixel Art Pad">
+  <meta property="og:description" content="Draw crisp pixel art and animated sprites offline with layers, palette lock, symmetry, and one-click PNG or GIF export. Zero ads, zero accounts.">
+  <title>Pixel Art Pad</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #2c382f;
+  --muted: #5a665d;
+  --accent: #345747;
+  --accent-hover: #294538;
+  --danger: #9e3d35;
+  --line: #d9d6cb;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --tap-min: 44px;
+  --checker-a: #ebe8de;
+  --checker-b: #dedad0;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 2.2svh, 28px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right, 0px))
+           max(12px, env(safe-area-inset-bottom, 0px))
+           max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-shell {
+  width: min(100%, 1380px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(12px, env(safe-area-inset-bottom, 0px)));
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+}
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.brand-group strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.meta-line {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+.byline {
+  opacity: 0.85;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Buttons & Controls */
+button, select, #offline {
+  font: inherit;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  cursor: pointer;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  text-decoration: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+button:hover:not(:disabled), select:hover, #offline:hover {
+  background: #e4e1d6;
+}
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+button[aria-pressed="true"], button.active {
+  background: #d8e2dc;
+  border-color: #7b9687;
+  color: #1f392c;
+}
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fffef9;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.btn-soft {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.btn-icon {
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 6px;
+}
+.icon-sq {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.chip-btn {
+  min-height: 34px;
+  min-width: 0;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  white-space: nowrap;
+}
+.danger-soft {
+  color: var(--danger);
+}
+.danger-soft:hover:not(:disabled) {
+  background: #f2dfdc;
+  border-color: #d6aaa4;
+}
+.full-btn {
+  width: 100%;
+}
+.icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+
+/* Desktop 3-column Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr) 268px;
+  gap: 12px;
+  align-items: start;
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Tools */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tool-btn {
+  flex-direction: column;
+  min-height: 54px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  gap: 3px;
+  padding: 6px 4px;
+  background: var(--surface-alt);
+  border: 1px solid transparent;
+}
+.sub-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.mini-btn {
+  flex-direction: column;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 0.68rem;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.mini-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mobile tabs hidden on desktop */
+.mobile-tabs {
+  display: none;
+}
+
+/* Palette */
+.palette-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#palettePreset {
+  width: 100%;
+  min-height: 38px;
+  font-size: 0.88rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  justify-content: flex-start;
+}
+.swatch-actions {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 38px);
+  gap: 6px;
+  align-items: center;
+}
+.color-picker-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  height: 36px;
+  background: var(--surface);
+}
+#colorPicker {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.swatch {
+  min-width: 0;
+  min-height: 32px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 7px;
+  border: 2px solid #00000018;
+  position: relative;
+}
+.swatch.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  z-index: 1;
+}
+
+/* Center Stage */
+.stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+.stage-badges, .stage-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mono-badge {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mini-preview-btn {
+  display: none;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#miniPreviewCanvas {
+  width: 32px;
+  height: 32px;
+  display: block;
+  image-rendering: pixelated;
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 8px 8px;
+  border-radius: 4px;
+}
+.active-color-chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 2px solid var(--ink);
+  background: #345747;
+  flex-shrink: 0;
+}
+
+.canvas-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.canvas-frame {
+  position: relative;
+  width: min(100%, clamp(280px, calc(100dvh - 308px), 468px));
+  aspect-ratio: 1;
+  border: 1px solid #b8b4a6;
+  border-radius: 6px;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 16px 16px;
+  box-shadow: 0 2px 10px #2c382f0f;
+}
+#mainCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+/* Timeline */
+.timeline-panel {
+  gap: 8px;
+}
+.timeline-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.frame-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  scrollbar-width: thin;
+}
+.frame-card {
+  flex: 0 0 68px;
+  min-height: 76px;
+  padding: 4px;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--surface-alt);
+  border: 2px solid var(--line);
+  border-radius: 9px;
+}
+.frame-card.active, .frame-card[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #e4ede7;
+}
+.frame-card canvas {
+  width: 54px;
+  height: 54px;
+  image-rendering: pixelated;
+  border-radius: 4px;
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 10px 10px;
+}
+.frame-num {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Preview */
+.preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  min-height: 172px;
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 12px 12px;
+}
+.preview-stage.bg-white {
+  background: #fffef9;
+}
+.preview-stage.bg-dark {
+  background: #222925;
+}
+#previewCanvas {
+  width: 148px;
+  height: 148px;
+  image-rendering: pixelated;
+  display: block;
+}
+.preview-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.play-btn {
+  width: 100%;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  min-height: 40px;
+}
+.fps-control {
+  display: grid;
+  grid-template-columns: auto 1fr 2.4ch;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.fps-control input[type="range"],
+.layer-opacity-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  min-height: 28px;
+  cursor: pointer;
+}
+.fps-control output,
+.layer-opacity-row output {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Layers */
+.layer-head-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.layer-head-actions .icon-sq {
+  min-width: 30px;
+  min-height: 30px;
+}
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.layer-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+.layer-item.active {
+  background: #e4ede7;
+  border-color: var(--accent);
+}
+.layer-item.hidden-layer {
+  opacity: 0.62;
+}
+.layer-toggle, .layer-toggle[aria-pressed="true"] {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 3px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.layer-toggle.on, .layer-toggle.on[aria-pressed="true"] {
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+}
+.layer-name-btn, .layer-name-btn[aria-pressed="true"] {
+  min-width: 0;
+  min-height: 30px;
+  justify-content: flex-start;
+  padding: 3px 6px;
+  background: transparent;
+  border: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layer-opacity-row {
+  display: grid;
+  grid-template-columns: auto 1fr 4.4ch;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 20px;
+  box-shadow: 0 18px 48px #1e282233;
+}
+dialog::backdrop {
+  background: #262d2952;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 0.95rem;
+}
+dialog p {
+  margin: 6px 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 8px;
+}
+.setting-group {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  margin-block: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#language {
+  min-width: max(7.4rem, 118px);
+  max-width: 60%;
+  white-space: nowrap;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  justify-content: flex-start;
+}
+#canvasSizeSelect, #exportScaleSelect, #exportBgSelect {
+  min-width: 120px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  justify-content: flex-start;
+}
+.inline-btns {
+  display: flex;
+  gap: 8px;
+}
+.inline-btns > button {
+  flex: 1;
+}
+.help-copy {
+  margin-block: 12px;
+}
+.help-copy p {
+  margin-block: 8px;
+}
+#offline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+#offline small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* Version History */
+#versions {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  padding-block: 12px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; }
+#pastVersions a, #allVersions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--ink);
+  text-decoration: none;
+  flex: 1 0 auto;
+}
+#allVersions { width: 100%; margin-top: 6px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 6px;
+}
+.footer-links a, summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Export Dialog */
+.export-preview-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(var(--checker-a) 0% 25%, var(--checker-b) 0% 50%) 50% / 14px 14px;
+}
+#exportPreviewCanvas {
+  width: 144px;
+  height: 144px;
+  image-rendering: pixelated;
+  display: block;
+}
+.export-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.confirm-actions {
+  margin-top: 16px;
+}
+
+/* Error Banner & Top-Layer Toast */
+.error-banner {
+  position: fixed;
+  inset: 12px 12px auto 12px;
+  margin: 0 auto;
+  max-width: 34rem;
+  background: #fdf2f0;
+  border: 1px solid #d9aba4;
+  color: var(--danger);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 90;
+  box-shadow: 0 8px 24px #0000001c;
+}
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #00000033;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#toast:not(.show):not(:popover-open) {
+  display: none;
+}
+#toast:popover-open, #toast.show {
+  opacity: 1;
+}
+#toast button {
+  min-height: 30px;
+  min-width: 0;
+  padding: 2px 10px;
+  font-size: 0.82rem;
+  background: #ffffff26;
+  color: #fffef9;
+  border-color: #ffffff44;
+}
+
+/* Responsive Mobile Layout (< 920px, optimized for 390x844) */
+@media (max-width: 919px) {
+  body {
+    padding: calc(env(safe-area-inset-top, 0px) + 10px)
+             max(10px, env(safe-area-inset-right, 0px))
+             max(14px, env(safe-area-inset-bottom, 0px))
+             max(10px, env(safe-area-inset-left, 0px));
+  }
+  .app-shell {
+    gap: 8px;
+  }
+  .topbar {
+    min-height: 44px;
+  }
+  .brand-group {
+    flex-direction: column;
+    gap: 0;
+  }
+  .brand-group strong {
+    font-size: 0.98rem;
+  }
+  .meta-line {
+    font-size: 0.72rem;
+  }
+  .btn-primary {
+    padding: 6px 12px;
+    font-size: 0.9rem;
+  }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stage-column {
+    order: 1;
+    width: 100%;
+    gap: 6px;
+  }
+  .rail-left {
+    order: 2;
+    width: 100%;
+    gap: 8px;
+  }
+  .rail-right {
+    order: 3;
+    width: 100%;
+    gap: 8px;
+  }
+  .canvas-wrap {
+    padding: 6px;
+    min-height: 0;
+  }
+  .canvas-frame {
+    width: min(100%, 306px);
+  }
+  .mini-preview-btn {
+    display: inline-flex;
+  }
+  .tools-panel {
+    padding: 6px;
+    gap: 5px;
+  }
+  .palette-panel {
+    padding: 8px;
+    gap: 6px;
+  }
+  .palette-controls {
+    gap: 6px;
+  }
+  .tool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .tool-btn {
+    min-height: 46px;
+    padding: 4px 2px;
+  }
+  .tool-btn span {
+    display: none;
+  }
+  .sub-actions {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .mini-btn {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 3px;
+  }
+  .sr-only-mobile {
+    display: none;
+  }
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--surface);
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .tab-btn {
+    min-height: 44px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: transparent;
+    border: 0;
+  }
+  .tab-btn.active {
+    background: #d8e2dc;
+    color: #1f392c;
+  }
+  .swatch-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .swatch {
+    min-height: 36px;
+  }
+  .icon-sq {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .layer-head-actions .icon-sq {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .layer-toggle {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .chip-btn {
+    min-height: 40px;
+  }
+  /* Panel tab visibility on mobile */
+  .workspace[data-mobile-tab="palette"] [data-panel="layers"],
+  .workspace[data-mobile-tab="palette"] [data-panel="frames"],
+  .workspace[data-mobile-tab="layers"] [data-panel="palette"],
+  .workspace[data-mobile-tab="layers"] [data-panel="frames"],
+  .workspace[data-mobile-tab="frames"] [data-panel="palette"],
+  .workspace[data-mobile-tab="frames"] [data-panel="layers"] {
+    display: none;
+  }
+  /* Put timeline directly below tabs on mobile */
+  .timeline-panel {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle">Pixel Art Pad</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <button id="openExport" class="btn-primary" type="button" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span data-ui="export">Export</span>
+        </button>
+        <button id="help" class="btn-icon" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <!-- Left panel (desktop) / Tool bar + Palette tab (mobile) -->
+      <aside class="rail rail-left" aria-label="Tools and palette">
+        <section class="panel tools-panel" aria-label="Drawing tools">
+          <div class="tool-grid" role="group" aria-label="Tools">
+            <button id="toolPencil" class="tool-btn active" type="button" data-tool="pencil" aria-pressed="true" title="Pencil (B)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5ZM13 7l4 4"/></svg>
+              <span data-ui="toolPencil">Pencil</span>
+            </button>
+            <button id="toolEraser" class="tool-btn" type="button" data-tool="eraser" aria-pressed="false" title="Eraser (E)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4-9.5 9.5a2 2 0 0 1-1.4.6H6l-2.5-2.5a2 2 0 0 1 0-2.8L16 4ZM5 20h15"/></svg>
+              <span data-ui="toolEraser">Eraser</span>
+            </button>
+            <button id="toolFill" class="tool-btn" type="button" data-tool="fill" aria-pressed="false" title="Fill (G)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 11-8-8-8.5 8.5a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11ZM5 2l5 5M2 13h15M20 16c0 1.4 1.5 2.5 1.5 3.6a1.5 1.5 0 0 1-3 0c0-1.1 1.5-2.2 1.5-3.6Z"/></svg>
+              <span data-ui="toolFill">Fill</span>
+            </button>
+            <button id="toolEyedropper" class="tool-btn" type="button" data-tool="eyedropper" aria-pressed="false" title="Pick color (I)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-3 3-5-5 3-3ZM14 7 5 16l-1 4 4-1 9-9"/></svg>
+              <span data-ui="toolEyedropper">Pick</span>
+            </button>
+            <button id="toolLine" class="tool-btn" type="button" data-tool="line" aria-pressed="false" title="Line (L)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg>
+              <span data-ui="toolLine">Line</span>
+            </button>
+            <button id="toolRect" class="tool-btn" type="button" data-tool="rect" aria-pressed="false" title="Rectangle (R)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+              <span data-ui="toolRect">Rect</span>
+            </button>
+          </div>
+
+          <div class="sub-actions">
+            <button id="undoBtn" class="mini-btn" type="button" title="Undo (Ctrl+Z)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg>
+              <span class="sr-only-mobile" data-ui="undo">Undo</span>
+            </button>
+            <button id="redoBtn" class="mini-btn" type="button" title="Redo (Ctrl+Shift+Z)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10"/></svg>
+              <span class="sr-only-mobile" data-ui="redo">Redo</span>
+            </button>
+            <button id="symToggle" class="mini-btn" type="button" title="Symmetry" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4 8l5 4-5 4V8ZM20 8l-5 4 5 4V8Z"/></svg>
+              <span id="symLabel">Off</span>
+            </button>
+            <button id="gridToggle" class="mini-btn active" type="button" aria-pressed="true" title="Grid">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><rect x="3" y="3" width="18" height="18" rx="1"/></svg>
+              <span class="sr-only-mobile" data-ui="grid">Grid</span>
+            </button>
+            <button id="onionToggle" class="mini-btn" type="button" aria-pressed="false" title="Onion skin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5" opacity=".45"/></svg>
+              <span class="sr-only-mobile" data-ui="onion">Onion</span>
+            </button>
+          </div>
+        </section>
+
+        <nav class="mobile-tabs" role="tablist" aria-label="Editor panels">
+          <button id="tabPalette" class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="palette" data-ui="tabPalette">Palette</button>
+          <button id="tabLayers" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="layers" data-ui="tabLayers">Layers</button>
+          <button id="tabFrames" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="frames" data-ui="tabFrames">Frames</button>
+        </nav>
+
+        <section class="panel palette-panel" data-panel="palette" aria-label="Palette">
+          <div class="panel-head">
+            <h2 data-ui="palette">Palette</h2>
+            <button id="paletteLockBtn" class="chip-btn" type="button" aria-pressed="false">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="paletteLockPath" d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>
+              <span id="paletteLockLabel">Unlocked</span>
+            </button>
+          </div>
+          <div class="palette-controls">
+            <label class="sr-only" for="palettePreset" data-ui="presetPalette">Preset palette</label>
+            <select id="palettePreset" aria-label="Preset palette"></select>
+            <div class="swatch-actions">
+              <label class="color-picker-wrap" title="Current color">
+                <span class="sr-only">Color picker</span>
+                <input id="colorPicker" type="color" value="#345747" aria-label="Color picker">
+              </label>
+              <button id="addColorBtn" class="icon-sq" type="button" aria-label="Add color" title="Add color">+</button>
+              <button id="replaceColorBtn" class="icon-sq" type="button" aria-label="Update pixels" title="Update pixels">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg>
+              </button>
+              <button id="removeColorBtn" class="icon-sq" type="button" aria-label="Remove color" title="Remove color">−</button>
+            </div>
+          </div>
+          <div id="swatchGrid" class="swatch-grid" role="group" aria-label="Colors"></div>
+        </section>
+      </aside>
+
+      <!-- Center canvas stage -->
+      <section class="stage-column" aria-label="Canvas workspace">
+        <div class="stage-meta">
+          <div class="stage-badges" dir="ltr">
+            <span id="canvasSizeBadge" class="mono-badge">16×16</span>
+            <span id="coordBadge" class="mono-badge">Ready</span>
+            <button id="rectFillToggle" class="chip-btn" type="button" hidden aria-pressed="false">Outline</button>
+          </div>
+          <div class="stage-right">
+            <button id="miniPlayBtn" class="mini-preview-btn" type="button" aria-label="Preview animation">
+              <canvas id="miniPreviewCanvas" width="32" height="32"></canvas>
+            </button>
+            <span id="activeColorChip" class="active-color-chip" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="mainCanvas" width="512" height="512" aria-label="Pixel canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Frame timeline bar -->
+        <section class="panel timeline-panel" data-panel="frames" aria-label="Animation frames">
+          <div class="panel-head timeline-head">
+            <h2 data-ui="frames">Frames</h2>
+            <div class="timeline-actions">
+              <button id="addFrameBtn" class="icon-sq" type="button" aria-label="New frame" title="New frame">+</button>
+              <button id="dupFrameBtn" class="icon-sq" type="button" aria-label="Duplicate frame" title="Duplicate frame">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+              <button id="moveFrameLeftBtn" class="icon-sq" type="button" aria-label="Move frame left" title="Move left">←</button>
+              <button id="moveFrameRightBtn" class="icon-sq" type="button" aria-label="Move frame right" title="Move right">→</button>
+              <button id="delFrameBtn" class="icon-sq danger-soft" type="button" aria-label="Delete frame" title="Delete frame">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="frameStrip" class="frame-strip" role="list" aria-label="Frames"></div>
+        </section>
+      </section>
+
+      <!-- Right panel: Preview + Layers -->
+      <aside class="rail rail-right" aria-label="Preview and layers">
+        <section class="panel preview-panel" data-panel="frames" aria-label="Animation preview">
+          <div class="panel-head">
+            <h2 data-ui="preview">Preview</h2>
+            <button id="previewBgBtn" class="icon-sq" type="button" aria-label="Switch preview background" title="Switch preview background">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h8V4h8v8h-8v8H4Z" opacity=".25" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="preview-stage" id="previewStage">
+            <canvas id="previewCanvas" width="160" height="160" aria-label="Animated sprite preview"></canvas>
+          </div>
+          <div class="preview-controls">
+            <button id="playPauseBtn" class="play-btn" type="button" aria-pressed="true">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path id="playPauseIcon" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg>
+              <span id="playPauseLabel">Pause</span>
+            </button>
+            <label class="fps-control" for="fpsSlider">
+              <span data-ui="fps">FPS</span>
+              <input id="fpsSlider" type="range" min="1" max="24" value="6" step="1">
+              <output id="fpsValue" dir="ltr">6</output>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel layers-panel" data-panel="layers" aria-label="Layers">
+          <div class="panel-head">
+            <h2 data-ui="layers">Layers</h2>
+            <div class="layer-head-actions">
+              <button id="addLayerBtn" class="icon-sq" type="button" aria-label="Add layer" title="Add layer">+</button>
+              <button id="dupLayerBtn" class="icon-sq" type="button" aria-label="Duplicate layer" title="Duplicate layer">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+              <button id="layerUpBtn" class="icon-sq" type="button" aria-label="Move layer up" title="Move up">↑</button>
+              <button id="layerDownBtn" class="icon-sq" type="button" aria-label="Move layer down" title="Move down">↓</button>
+              <button id="mergeLayerBtn" class="icon-sq" type="button" aria-label="Merge down" title="Merge down">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+              </button>
+              <button id="delLayerBtn" class="icon-sq danger-soft" type="button" aria-label="Delete layer" title="Delete layer">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="layerList" class="layer-list" role="list"></div>
+          <div class="layer-opacity-row">
+            <label for="layerOpacity" data-ui="layerOpacity">Opacity</label>
+            <input id="layerOpacity" type="range" min="10" max="100" value="100" step="5">
+            <output id="layerOpacityVal" dir="ltr">100%</output>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Help Dialog (first dialog so site.js references it cleanly) -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="setting-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-row">
+        <label for="canvasSizeSelect" data-ui="canvasSize">Canvas size</label>
+        <select id="canvasSizeSelect" aria-label="Canvas size">
+          <option value="8">8 × 8</option>
+          <option value="16" selected>16 × 16</option>
+          <option value="24">24 × 24</option>
+          <option value="32">32 × 32</option>
+          <option value="48">48 × 48</option>
+          <option value="64">64 × 64</option>
+        </select>
+      </div>
+      <div class="inline-btns">
+        <button id="loadSampleBtn" class="btn-soft" type="button" data-ui="loadSample">Load sample</button>
+        <button id="clearLayerBtn" class="btn-soft danger-soft" type="button" data-ui="clearLayer">Clear layer</button>
+      </div>
+    </div>
+
+    <button id="installPromptBtn" class="btn-soft full-btn" type="button" data-ui="installApp" hidden>Install app</button>
+
+    <section class="help-copy">
+      <h3 data-ui="helpIntroTitle">Quick guide</h3>
+      <p id="helpDraw"></p>
+      <p id="helpPalette"></p>
+      <p id="helpAnimate"></p>
+      <p id="helpExport"></p>
+      <p id="helpShortcuts"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-ui="otherApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pixel-sprite-pad&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- Export & Backup Dialog -->
+  <dialog id="exportDialog" aria-labelledby="exportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportHeading" data-ui="exportTitle">Export &amp; Backup</h2>
+      <button id="closeExport" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="export-preview-box">
+      <canvas id="exportPreviewCanvas" width="160" height="160"></canvas>
+      <div id="exportDimLabel" class="mono-badge" dir="ltr">256 × 256 px</div>
+    </div>
+
+    <div class="setting-row">
+      <label for="exportScaleSelect" data-ui="exportScale">Scale</label>
+      <select id="exportScaleSelect">
+        <option value="1">1×</option>
+        <option value="4">4×</option>
+        <option value="8">8×</option>
+        <option value="16" selected>16×</option>
+        <option value="32">32×</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="exportBgSelect" data-ui="exportBg">Background</label>
+      <select id="exportBgSelect">
+        <option value="transparent" data-ui="bgTransparent">Transparent</option>
+        <option value="white" data-ui="bgWhite">Paper white</option>
+        <option value="dark" data-ui="bgDark">Dark slate</option>
+      </select>
+    </div>
+
+    <div class="export-btns">
+      <button id="exportPngBtn" class="btn-primary full-btn" type="button" data-ui="exportPng">Download PNG (frame)</button>
+      <button id="exportSheetBtn" class="btn-soft full-btn" type="button" data-ui="exportSheet">Download sprite sheet PNG</button>
+      <button id="exportGifBtn" class="btn-soft full-btn" type="button" data-ui="exportGif">Download animated GIF</button>
+      <div class="inline-btns">
+        <button id="exportJsonBtn" class="btn-soft" type="button" data-ui="exportJson">Backup project JSON</button>
+        <button id="importJsonBtn" class="btn-soft" type="button" data-ui="importJson">Import project JSON</button>
+      </div>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
+      <button id="shareBtn" class="btn-soft full-btn" type="button">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg>
+        <span data-ui="shareSummary">Share summary</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle">Confirm</h2>
+      <button id="closeConfirm" class="btn-icon" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage"></p>
+    <div class="inline-btns confirm-actions">
+      <button id="confirmCancel" class="btn-soft" type="button" data-ui="cancel">Cancel</button>
+      <button id="confirmOk" class="btn-primary" type="button" data-ui="confirm">Confirm</button>
+    </div>
+  </dialog>
+
+  <div id="errorBanner" class="error-banner" hidden role="alert">
+    <span id="errorBannerText"></span>
+    <div class="inline-btns">
+      <button id="errorReloadBtn" class="btn-soft" type="button">Reload</button>
+      <button id="errorResetBtn" class="btn-soft danger-soft" type="button">Reset data</button>
+    </div>
+  </div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Pixel Art Pad",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "像素畫工坊",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "像素画工坊",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "ドット絵パッド",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "픽셀 아트 패드",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Taller de píxeles",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Estúdio de pixels",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Atelier de pixels",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Pixel-Skizzenblock",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Studio di pixel",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Пиксель-редактор",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Piksel Çizim",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "استوديو البكسل",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "पिक्सेल आर्ट पैड",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "পিক্সেল আর্ট প্যাড",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Studio Piksel",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Xưởng điểm ảnh",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "สตูดิโอพิกเซล",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+// Full bilingual UI copy for v001 Beta (en + zh-TW). Other locales gracefully fall back to English until post-Beta polish.
+const uiText = {
+  "en": {
+    "export": "Export",
+    "share": "Share",
+    "undo": "Undo",
+    "redo": "Redo",
+    "tools": "Tools",
+    "toolPencil": "Pencil",
+    "toolEraser": "Eraser",
+    "toolFill": "Fill",
+    "toolEyedropper": "Pick color",
+    "toolLine": "Line",
+    "toolRect": "Rectangle",
+    "rectFilled": "Filled",
+    "rectOutline": "Outline",
+    "symmetry": "Symmetry",
+    "symNone": "Off",
+    "symH": "Mirror X",
+    "symV": "Mirror Y",
+    "symHV": "4-Way",
+    "grid": "Grid",
+    "onion": "Onion skin",
+    "palette": "Palette",
+    "paletteLocked": "Locked",
+    "paletteUnlocked": "Unlocked",
+    "lockPalette": "Lock palette",
+    "addColor": "Add color",
+    "removeColor": "Remove color",
+    "replaceColor": "Update pixels",
+    "presetPalette": "Preset palette",
+    "layers": "Layers",
+    "addLayer": "Add layer",
+    "dupLayer": "Duplicate",
+    "mergeDown": "Merge down",
+    "delLayer": "Delete layer",
+    "layerUp": "Move up",
+    "layerDown": "Move down",
+    "layerVisible": "Toggle visibility",
+    "layerLock": "Lock layer",
+    "layerOpacity": "Opacity",
+    "renameLayer": "Rename layer",
+    "layerLockedWarn": "This layer is locked.",
+    "layerHiddenWarn": "Show this layer to draw on it.",
+    "frames": "Frames",
+    "preview": "Preview",
+    "play": "Play",
+    "pause": "Pause",
+    "fps": "FPS",
+    "addFrame": "New frame",
+    "dupFrame": "Duplicate frame",
+    "delFrame": "Delete frame",
+    "frameLeft": "Move left",
+    "frameRight": "Move right",
+    "tabPalette": "Palette",
+    "tabLayers": "Layers",
+    "tabFrames": "Frames",
+    "canvasSize": "Canvas size",
+    "resizeConfirm": "Change canvas size to {size}×{size}? Your current drawing will be cleared into a blank sprite.",
+    "clearLayer": "Clear layer",
+    "loadSample": "Load sample",
+    "sampleConfirm": "Replace the current sprite with the 4-frame Sprout Slime sample?",
+    "exportTitle": "Export & Backup",
+    "exportScale": "Scale",
+    "exportBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "Paper white",
+    "bgDark": "Dark slate",
+    "exportPng": "Download PNG (frame)",
+    "exportSheet": "Download sprite sheet PNG",
+    "exportGif": "Download animated GIF",
+    "exportJson": "Backup project JSON",
+    "importJson": "Import project JSON",
+    "shareSummary": "Share summary",
+    "exportDone": "Downloaded {name}.",
+    "exportFailed": "Export failed. Try a smaller scale.",
+    "importDone": "Project imported.",
+    "importInvalid": "Could not read this file. Select a valid Pixel Art Pad JSON backup.",
+    "copied": "Copied to clipboard.",
+    "shareText": "Pixel Art Pad sprite ({size}×{size}, {frames} frames, {layers} layers, {fps} FPS).",
+    "deletedFrame": "Frame removed.",
+    "deletedLayer": "Layer removed.",
+    "clearedLayer": "Layer cleared.",
+    "storageWarn": "Auto-save unavailable in this browser mode. Export JSON to keep your work.",
+    "corruptRecovered": "Saved data was damaged. Restored the default sample.",
+    "maxLayers": "Maximum of 8 layers reached.",
+    "maxFrames": "Maximum of 24 frames reached.",
+    "maxColors": "Maximum of 32 colors reached.",
+    "minOneLayer": "At least 1 layer is required.",
+    "minOneFrame": "At least 1 frame is required.",
+    "paletteLockWarn": "Palette is locked. Unlock to add, edit, or delete colors.",
+    "bgPreviewToggle": "Switch preview background",
+    "installApp": "Install app",
+    "helpIntroTitle": "Quick guide",
+    "helpDraw": "Pick **Pencil (B)**, **Eraser (E)**, **Fill (G)**, **Eyedropper (I)**, **Line (L)**, or **Rectangle (R)** and draw directly on the canvas. Use **Mirror X / Y / 4-Way** for symmetrical sprites.",
+    "helpPalette": "Click **Lock palette** to keep every stroke strictly within your chosen color ramp. Double-click or edit a swatch while unlocked to update colors across all frames.",
+    "helpAnimate": "Switch to **Frames** to add, duplicate, or reorder frames. Enable **Onion skin** to see a faint ghost of the previous frame and press **Space** to preview.",
+    "helpExport": "Open **Export** to download crisp nearest-neighbor **PNG**, horizontal **Sprite Sheet**, or looping **animated GIF** with transparency. Use **JSON backup** to archive or move multi-layer projects.",
+    "helpShortcuts": "Shortcuts: **B** pencil, **E** eraser, **G** fill, **I** eyedropper, **L** line, **R** rectangle, **Space** play/pause, **Ctrl/⌘+Z** undo, **Ctrl/⌘+Shift+Z** redo, **Ctrl/⌘+S** offline HTML.",
+    "otherApps": "More apps by TaiOne ↗",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "frameLabel": "Frame {n}",
+    "layerDefault": "Layer {n}",
+    "coordsReady": "Ready",
+    "errorReload": "Something went wrong. Reloading restores your last auto-saved sprite.",
+    "reloadBtn": "Reload",
+    "resetAppBtn": "Reset data"
+  },
+  "zh-TW": {
+    "export": "匯出",
+    "share": "分享",
+    "undo": "復原",
+    "redo": "重做",
+    "tools": "工具",
+    "toolPencil": "鉛筆",
+    "toolEraser": "橡皮擦",
+    "toolFill": "油漆桶",
+    "toolEyedropper": "吸管",
+    "toolLine": "直線",
+    "toolRect": "矩形",
+    "rectFilled": "實心",
+    "rectOutline": "空心",
+    "symmetry": "對稱",
+    "symNone": "關",
+    "symH": "水平",
+    "symV": "垂直",
+    "symHV": "十字",
+    "grid": "格線",
+    "onion": "洋蔥皮",
+    "palette": "調色盤",
+    "paletteLocked": "已鎖定",
+    "paletteUnlocked": "可編輯",
+    "lockPalette": "鎖定調色盤",
+    "addColor": "新增色票",
+    "removeColor": "移除色票",
+    "replaceColor": "套用色票更新",
+    "presetPalette": "預設色票",
+    "layers": "圖層",
+    "addLayer": "新增圖層",
+    "dupLayer": "複製圖層",
+    "mergeDown": "向下合併",
+    "delLayer": "刪除圖層",
+    "layerUp": "上移",
+    "layerDown": "下移",
+    "layerVisible": "顯示／隱藏",
+    "layerLock": "鎖定圖層",
+    "layerOpacity": "透明度",
+    "renameLayer": "重新命名",
+    "layerLockedWarn": "此圖層已鎖定。",
+    "layerHiddenWarn": "請先顯示此圖層再繪製。",
+    "frames": "影格",
+    "preview": "預覽",
+    "play": "播放",
+    "pause": "暫停",
+    "fps": "FPS",
+    "addFrame": "新增影格",
+    "dupFrame": "複製影格",
+    "delFrame": "刪除影格",
+    "frameLeft": "左移",
+    "frameRight": "右移",
+    "tabPalette": "色盤",
+    "tabLayers": "圖層",
+    "tabFrames": "動畫",
+    "canvasSize": "畫布尺寸",
+    "resizeConfirm": "要將畫布改為 {size}×{size} 嗎？目前作品會重設為空白畫布。",
+    "clearLayer": "清空圖層",
+    "loadSample": "載入範例",
+    "sampleConfirm": "要用預設的 4 幀「嫩芽史萊姆」範例取代目前畫布嗎？",
+    "exportTitle": "匯出與備份",
+    "exportScale": "放大倍數",
+    "exportBg": "背景",
+    "bgTransparent": "透明",
+    "bgWhite": "米白底",
+    "bgDark": "深灰底",
+    "exportPng": "下載 PNG（單幀無鋸齒）",
+    "exportSheet": "下載精靈圖 PNG（横排）",
+    "exportGif": "下載動畫 GIF",
+    "exportJson": "備份專案 JSON",
+    "importJson": "匯入專案 JSON",
+    "shareSummary": "分享作品資訊",
+    "exportDone": "已下載 {name}。",
+    "exportFailed": "匯出失敗，請降低放大倍數再試。",
+    "importDone": "已匯入專案。",
+    "importInvalid": "無法讀取此檔案，請選擇有效的 Pixel Art Pad JSON 備份檔。",
+    "copied": "已複製到剪貼簿。",
+    "shareText": "像素畫工坊作品（{size}×{size}，{frames} 影格，{layers} 圖層，{fps} FPS）。",
+    "deletedFrame": "已刪除影格。",
+    "deletedLayer": "已刪除圖層。",
+    "clearedLayer": "已清空目前圖層。",
+    "storageWarn": "目前瀏覽器無法自動存檔，建議定期匯出 JSON 備份。",
+    "corruptRecovered": "偵測到舊存檔損毀，已安全還原預設範例。",
+    "maxLayers": "最多支援 8 個圖層。",
+    "maxFrames": "最多支援 24 個影格。",
+    "maxColors": "最多支援 32 種顏色。",
+    "minOneLayer": "至少須保留 1 個圖層。",
+    "minOneFrame": "至少須保留 1 個影格。",
+    "paletteLockWarn": "調色盤已鎖定，解鎖後才可新增、修改或刪除色票。",
+    "bgPreviewToggle": "切換預覽底色",
+    "installApp": "安裝到主畫面",
+    "helpIntroTitle": "快速指南",
+    "helpDraw": "選擇**鉛筆（B）**、**橡皮擦（E）**、**油漆桶（G）**、**吸管（I）**、**直線（L）**或**矩形（R）**即可在畫布上繪製。開啟**水平／垂直／十字**對稱可快速畫出對稱角色。",
+    "helpPalette": "點擊**鎖定調色盤**即可保護色表不被誤改；解鎖狀態下可新增、刪除或修改色票，並選擇同步更新所有影格中相同的顏色。",
+    "helpAnimate": "切換至**影格**分頁可新增、複製與排序動畫影格；開啟**洋蔥皮**可看到前一影格淡色殘影，按**空白鍵**隨時播放或暫停預覽。",
+    "helpExport": "點選**匯出**可一鍵下載無鋸齒放大 **PNG**、橫向排列**精靈圖**，或支援透明背景與無限循環的**動畫 GIF**。多圖層專案建議搭配 **JSON 備份**安心保存。",
+    "helpShortcuts": "快捷鍵：**B** 鉛筆、**E** 橡皮擦、**G** 油漆桶、**I** 吸管、**L** 直線、**R** 矩形、**Space** 播放／暫停、**Ctrl/⌘+Z** 復原、**Ctrl/⌘+Shift+Z** 重做、**Ctrl/⌘+S** 離線 HTML。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "cancel": "取消",
+    "confirm": "確認",
+    "frameLabel": "第 {n} 格",
+    "layerDefault": "圖層 {n}",
+    "coordsReady": "就緒",
+    "errorReload": "發生未預期錯誤，重新載入可還原上次自動存檔的作品。",
+    "reloadBtn": "重新載入",
+    "resetAppBtn": "重設資料"
+  }
+};
+
+function getUiText(lang, key, vars) {
+  const dict = uiText[lang] || uiText.en;
+  let str = dict[key] ?? uiText.en[key] ?? messages[lang]?.[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiText, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Minimal zero-dependency GIF89a encoder with LZW compression, looping, and transparency.
+(function (root) {
+  function hexToRgb(hex) {
+    const clean = String(hex || '#000000').replace('#', '');
+    const full = clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+    const n = parseInt(full, 16);
+    return Number.isNaN(n) ? [0, 0, 0] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function colorDistSq(a, b) {
+    const dr = a[0] - b[0];
+    const dg = a[1] - b[1];
+    const db = a[2] - b[2];
+    return dr * dr + dg * dg + db * db;
+  }
+
+  function buildPalette(framesRgba, paletteHex, transparent, bgRgb) {
+    const colorMap = new Map();
+    const colors = [];
+
+    const addColor = (r, g, b) => {
+      const key = (r << 16) | (g << 8) | b;
+      if (colorMap.has(key)) return colorMap.get(key);
+      if (colors.length >= 255) return -1;
+      const idx = colors.length;
+      colors.push([r, g, b]);
+      colorMap.set(key, idx);
+      return idx;
+    };
+
+    // Reserve index 0 as transparent key when transparency is enabled.
+    let transIndex = -1;
+    if (transparent) {
+      transIndex = 0;
+      colors.push([0, 0, 0]);
+    } else if (bgRgb) {
+      addColor(bgRgb[0], bgRgb[1], bgRgb[2]);
+    }
+
+    if (Array.isArray(paletteHex)) {
+      for (const hex of paletteHex) {
+        const [r, g, b] = hexToRgb(hex);
+        addColor(r, g, b);
+      }
+    }
+
+    for (const rgba of framesRgba) {
+      for (let i = 0; i < rgba.length; i += 4) {
+        const a = rgba[i + 3];
+        if (a < 128) continue;
+        addColor(rgba[i], rgba[i + 1], rgba[i + 2]);
+        if (colors.length >= 255) break;
+      }
+      if (colors.length >= 255) break;
+    }
+
+    if (colors.length === 0) colors.push([0, 0, 0]);
+
+    // Determine smallest power-of-two palette size >= 4 (min LZW code size >= 2).
+    let tableBits = 2;
+    while ((1 << tableBits) < colors.length && tableBits < 8) tableBits++;
+    const tableSize = 1 << tableBits;
+    while (colors.length < tableSize) colors.push([0, 0, 0]);
+
+    const nearest = (r, g, b) => {
+      const key = (r << 16) | (g << 8) | b;
+      if (colorMap.has(key)) return colorMap.get(key);
+      const start = transIndex === 0 ? 1 : 0;
+      let bestIdx = start;
+      let bestDist = Infinity;
+      const target = [r, g, b];
+      for (let i = start; i < colors.length; i++) {
+        const d = colorDistSq(target, colors[i]);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      colorMap.set(key, bestIdx);
+      return bestIdx;
+    };
+
+    return { colors, tableBits, transIndex, nearest };
+  }
+
+  function lzwEncode(indices, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    const maxTable = 4096;
+
+    const bytes = [];
+    let curByte = 0;
+    let curBits = 0;
+
+    const writeBits = (code, size) => {
+      curByte |= (code << curBits);
+      curBits += size;
+      while (curBits >= 8) {
+        bytes.push(curByte & 255);
+        curByte >>= 8;
+        curBits -= 8;
+      }
+    };
+
+    const flushBits = () => {
+      if (curBits > 0) {
+        bytes.push(curByte & 255);
+        curByte = 0;
+        curBits = 0;
+      }
+    };
+
+    let dict = new Map();
+    const resetDict = () => {
+      dict = new Map();
+      codeSize = minCodeSize + 1;
+      nextCode = eoiCode + 1;
+    };
+
+    writeBits(clearCode, codeSize);
+    if (indices.length > 0) {
+      let prefix = indices[0];
+      for (let i = 1; i < indices.length; i++) {
+        const k = indices[i];
+        const key = (prefix << 8) | k;
+        if (dict.has(key)) {
+          prefix = dict.get(key);
+        } else {
+          writeBits(prefix, codeSize);
+          if (nextCode < maxTable) {
+            dict.set(key, nextCode++);
+            if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+          } else {
+            writeBits(clearCode, codeSize);
+            resetDict();
+          }
+          prefix = k;
+        }
+      }
+      writeBits(prefix, codeSize);
+    }
+    writeBits(eoiCode, codeSize);
+    flushBits();
+    return bytes;
+  }
+
+  function encode({ width, height, frames, delayCs = 16, transparent = true, bgHex = '#ffffff', paletteHex = [] }) {
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+      throw new Error('Invalid GIF dimensions');
+    }
+    if (!Array.isArray(frames) || frames.length === 0) {
+      throw new Error('GIF requires at least one frame');
+    }
+    const safeDelay = Math.max(2, Math.min(6000, Math.round(delayCs)));
+    const bgRgb = transparent ? null : hexToRgb(bgHex);
+    const palette = buildPalette(frames, paletteHex, transparent, bgRgb);
+    const minCodeSize = Math.max(2, palette.tableBits);
+
+    const out = [];
+    const writeByte = b => out.push(b & 255);
+    const writeWord = w => { out.push(w & 255, (w >> 8) & 255); };
+    const writeStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+
+    // Header
+    writeStr('GIF89a');
+
+    // Logical Screen Descriptor
+    writeWord(width);
+    writeWord(height);
+    const gctFlag = 1;
+    const colorRes = 7;
+    const sortFlag = 0;
+    const sizeField = palette.tableBits - 1;
+    writeByte((gctFlag << 7) | (colorRes << 4) | (sortFlag << 3) | sizeField);
+    writeByte(palette.transIndex >= 0 ? palette.transIndex : 0);
+    writeByte(0); // Pixel aspect ratio
+
+    // Global Color Table
+    for (const [r, g, b] of palette.colors) {
+      writeByte(r); writeByte(g); writeByte(b);
+    }
+
+    // Netscape 2.0 Application Extension for infinite looping
+    if (frames.length > 1) {
+      writeByte(0x21); writeByte(0xFF); writeByte(0x0B);
+      writeStr('NETSCAPE2.0');
+      writeByte(0x03); writeByte(0x01); writeWord(0); writeByte(0x00);
+    }
+
+    // Frames
+    const totalPixels = width * height;
+    const indexed = new Uint8Array(totalPixels);
+    for (const rgba of frames) {
+      for (let i = 0, p = 0; p < totalPixels; i += 4, p++) {
+        const a = rgba[i + 3];
+        if (a < 128) {
+          indexed[p] = palette.transIndex >= 0 ? palette.transIndex : 0;
+        } else {
+          indexed[p] = palette.nearest(rgba[i], rgba[i + 1], rgba[i + 2]);
+        }
+      }
+
+      // Graphic Control Extension (disposal 2 = restore to background to prevent ghosting)
+      writeByte(0x21); writeByte(0xF9); writeByte(0x04);
+      const disposal = transparent ? 2 : 1;
+      const transFlag = transparent ? 1 : 0;
+      writeByte((disposal << 2) | transFlag);
+      writeWord(safeDelay);
+      writeByte(transparent ? palette.transIndex : 0);
+      writeByte(0x00);
+
+      // Image Descriptor
+      writeByte(0x2C);
+      writeWord(0); writeWord(0);
+      writeWord(width); writeWord(height);
+      writeByte(0x00);
+
+      // Image Data (LZW sub-blocks max 255 bytes each)
+      writeByte(minCodeSize);
+      const lzw = lzwEncode(indexed, minCodeSize);
+      for (let i = 0; i < lzw.length; i += 255) {
+        const chunkLen = Math.min(255, lzw.length - i);
+        writeByte(chunkLen);
+        for (let j = 0; j < chunkLen; j++) writeByte(lzw[i + j]);
+      }
+      writeByte(0x00);
+    }
+
+    // Trailer
+    writeByte(0x3B);
+    return new Uint8Array(out);
+  }
+
+  root.GifEncoder = { encode };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { encode };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+// Built-in palettes and the default 4-frame 16x16 "Sprout Slime" pixel sprite sample.
+(function (root) {
+  const PRESET_PALETTES = [
+    {
+      id: 'muji',
+      nameEn: 'MUJI Calm',
+      nameZh: '無印自然',
+      colors: [
+        '#2c382f', '#4e6354', '#345747', '#6c9a7c',
+        '#9cc4a2', '#d7e6cf', '#fffef9', '#d8d4c8',
+        '#b8ad99', '#8a7965', '#c87e6c', '#dfae99',
+        '#e3c76e', '#7695aa', '#4a6275', '#a98a9a'
+      ]
+    },
+    {
+      id: 'pico',
+      nameEn: 'Retro 16',
+      nameZh: '復古 16 色',
+      colors: [
+        '#14182e', '#7e2553', '#1e464a', '#ab5236',
+        '#5f574f', '#c2c3c7', '#fff1e8', '#e53b44',
+        '#ffa300', '#ffec27', '#00b543', '#29adff',
+        '#83769c', '#ff77a8', '#ffccaa', '#38b764'
+      ]
+    },
+    {
+      id: 'gameboy',
+      nameEn: 'Pocket 4',
+      nameZh: '掌機四階綠',
+      colors: ['#0f380f', '#306230', '#8bac0f', '#cadc9f']
+    },
+    {
+      id: 'ink',
+      nameEn: 'Ink Mono',
+      nameZh: '墨色單階',
+      colors: [
+        '#1a1d1b', '#333a35', '#525c55', '#737e76',
+        '#98a29a', '#bec6bf', '#e2e5de', '#fafaf5'
+      ]
+    }
+  ];
+
+  // Parse a 16-row ASCII pixel grid into flat hex strings (null = transparent).
+  function parseGrid(rows, legend) {
+    const h = rows.length;
+    const w = rows[0].length;
+    const out = new Array(w * h).fill(null);
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        out[y * w + x] = legend[ch] || null;
+      }
+    }
+    return out;
+  }
+
+  const L = {
+    '.': null,
+    'K': '#2c382f', // dark moss outline
+    'D': '#345747', // deep green shade
+    'G': '#6c9a7c', // body mid green
+    'M': '#9cc4a2', // body light green
+    'P': '#d7e6cf', // sprout tip highlight
+    'W': '#fffef9', // sparkle / eye shine
+    'S': '#8a7965', // soft warm shadow
+    'B': '#dfae99', // rosy blush
+    'Y': '#e3c76e'  // floating sparkle
+  };
+
+  // Frame 0: Resting & slight breath
+  const f0Shadow = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '....SSSSSSSSSS..',
+    '.....SSSSSSSS...',
+    '................'
+  ], L);
+
+  const f0Body = parseGrid([
+    '................',
+    '................',
+    '.......K..K.....',
+    '......KP..MK....',
+    '.......KGGK.....',
+    '......KKKKKK....',
+    '....KKMMMMMMKK..',
+    '...KMMGGGGGGMMK.',
+    '..KMGGGGGGGGGGMK',
+    '..KGGGGGGGGGGGGK',
+    '..KGGGGGGGGGGGGK',
+    '..KDGGGGGGGGGGDK',
+    '...KDDDDDDDDDDK.',
+    '....KKKKKKKKKK..',
+    '................',
+    '................'
+  ], L);
+
+  const f0Details = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....W..........',
+    '....W..K....K...',
+    '.......K....K...',
+    '.....BB......BB.',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], L);
+
+  // Frame 1: Squash before hop
+  const f1Shadow = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '..SSSSSSSSSSSS..',
+    '...SSSSSSSSSS...',
+    '................'
+  ], L);
+
+  const f1Body = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '......K....K....',
+    '.....KP.KK.MK...',
+    '......KGGGGK....',
+    '...KKKMMMMMMKKK.',
+    '..KMMGGGGGGGGMMK',
+    '.KMGGGGGGGGGGGGK',
+    '.KGGGGGGGGGGGGGK',
+    '.KDGGGGGGGGGGGGK',
+    '..KDDDDDDDDDDDK.',
+    '...KKKKKKKKKKK..',
+    '................',
+    '................'
+  ], L);
+
+  const f1Details = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '....W...........',
+    '......K....K....',
+    '....BB......BB..',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], L);
+
+  // Frame 2: Mid-air hop & happy wink + sparkle
+  const f2Shadow = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....SSSSSS.....',
+    '................',
+    '................'
+  ], L);
+
+  const f2Body = parseGrid([
+    '........K..K....',
+    '.......KP..MK...',
+    '........KGGK....',
+    '......KKKKKK....',
+    '....KKMMMMMMKK..',
+    '...KMMGGGGGGMMK.',
+    '...KGGGGGGGGGGK.',
+    '...KGGGGGGGGGGK.',
+    '...KGGGGGGGGGGK.',
+    '...KDGGGGGGGGDK.',
+    '....KDDDDDDDDK..',
+    '.....KKKKKKKK...',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], L);
+
+  const f2Details = parseGrid([
+    '................',
+    '..Y.............',
+    '.YYY............',
+    '..Y.............',
+    '................',
+    '.....W..........',
+    '......KK..KK....',
+    '.....B..WW..B...',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], L);
+
+  // Frame 3: Landing bounce
+  const f3Shadow = parseGrid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '....SSSSSSSSSS..',
+    '.....SSSSSSSS...',
+    '................'
+  ], L);
+
+  const f3Body = parseGrid([
+    '................',
+    '................',
+    '.....K..K.......',
+    '....KP..MK......',
+    '.....KGGK.......',
+    '......KKKKKK....',
+    '....KKMMMMMMKK..',
+    '...KMMGGGGGGMMK.',
+    '..KMGGGGGGGGGGMK',
+    '..KGGGGGGGGGGGGK',
+    '..KGGGGGGGGGGGGK',
+    '..KDGGGGGGGGGGDK',
+    '...KDDDDDDDDDDK.',
+    '....KKKKKKKKKK..',
+    '................',
+    '................'
+  ], L);
+
+  const f3Details = parseGrid([
+    '................',
+    '................',
+    '................',
+    '..............Y.',
+    '.............YYY',
+    '..............Y.',
+    '................',
+    '.....W..........',
+    '....W..K....K...',
+    '.......K....K...',
+    '.....BB......BB.',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], L);
+
+  function createSampleProject() {
+    const layers = [
+      { id: 'layer-1', name: 'Shadow', visible: true, locked: false, opacity: 35 },
+      { id: 'layer-2', name: 'Body', visible: true, locked: false, opacity: 100 },
+      { id: 'layer-3', name: 'Details', visible: true, locked: false, opacity: 100 }
+    ];
+    const frames = [
+      { id: 'frame-1', data: { 'layer-1': f0Shadow.slice(), 'layer-2': f0Body.slice(), 'layer-3': f0Details.slice() } },
+      { id: 'frame-2', data: { 'layer-1': f1Shadow.slice(), 'layer-2': f1Body.slice(), 'layer-3': f1Details.slice() } },
+      { id: 'frame-3', data: { 'layer-1': f2Shadow.slice(), 'layer-2': f2Body.slice(), 'layer-3': f2Details.slice() } },
+      { id: 'frame-4', data: { 'layer-1': f3Shadow.slice(), 'layer-2': f3Body.slice(), 'layer-3': f3Details.slice() } }
+    ];
+    return {
+      schemaVersion: 1,
+      size: 16,
+      fps: 6,
+      paletteId: 'muji',
+      palette: PRESET_PALETTES[0].colors.slice(),
+      paletteLocked: false,
+      layers,
+      frames,
+      activeLayerId: 'layer-2',
+      activeFrameIndex: 0
+    };
+  }
+
+  root.PixelSamples = { PRESET_PALETTES, createSampleProject };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { PRESET_PALETTES, createSampleProject };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+(function () {
+  const el = id => document.getElementById(id);
+  const LANG_KEY = 'pixel-sprite-pad.language';
+  const PROJECT_KEY = 'pixel-sprite-pad.project';
+  const MAX_HISTORY = 40;
+  const MAX_LAYERS = 8;
+  const MAX_FRAMES = 24;
+  const MAX_COLORS = 32;
+  const VALID_SIZES = [8, 16, 24, 32, 48, 64];
+  const MAX_EXPORT_DIM = 2048;
+
+  // Language state
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { langChoice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+  let currentLang = langChoice || detectLanguage(navigator.languages, navigator.language);
+
+  const t = (key, vars) => getUiText(currentLang, key, vars);
+  const coreT = key => messages[currentLang]?.[key] || messages.en[key] || key;
+
+  // Error recovery banner
+  let errorShown = false;
+  function showFatalBanner() {
+    if (errorShown) return;
+    errorShown = true;
+    const banner = el('errorBanner');
+    if (!banner) return;
+    el('errorBannerText').textContent = t('errorReload');
+    el('errorReloadBtn').textContent = t('reloadBtn');
+    el('errorResetBtn').textContent = t('resetAppBtn');
+    banner.hidden = false;
+  }
+  window.addEventListener('error', showFatalBanner);
+  window.addEventListener('unhandledrejection', showFatalBanner);
+
+  // Toast with Top Layer popover + optional Undo action
+  const toast = el('toast');
+  let toastTimer = 0;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (!toast) return;
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+  function showToast(message, options = {}) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    const { durationMs = 2000, actionLabel = '', onAction = null } = options;
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = String(message ?? '');
+    toast.append(span);
+    if (actionLabel && typeof onAction === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = actionLabel;
+      btn.onclick = () => {
+        hideToast();
+        onAction();
+      };
+      toast.append(btn);
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, durationMs);
+  }
+
+  // Safe confirmation modal
+  const confirmDialog = el('confirmDialog');
+  let confirmResolver = null;
+  function askConfirm(title, message) {
+    return new Promise(resolve => {
+      confirmResolver = resolve;
+      el('confirmTitle').textContent = title;
+      el('confirmMessage').textContent = message;
+      confirmDialog.showModal();
+    });
+  }
+  function finishConfirm(result) {
+    if (confirmDialog.open) confirmDialog.close();
+    if (confirmResolver) {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      fn(result);
+    }
+  }
+  el('confirmCancel').onclick = () => finishConfirm(false);
+  el('confirmOk').onclick = () => finishConfirm(true);
+  el('closeConfirm').onclick = () => finishConfirm(false);
+  confirmDialog.addEventListener('cancel', () => {
+    if (confirmResolver) {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      fn(false);
+    }
+  });
+
+  // Safe bold text renderer for help paragraphs (**bold**)
+  function setRichText(node, raw) {
+    if (!node) return;
+    node.replaceChildren();
+    const parts = String(raw || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.append(strong);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  // Color utilities
+  function normalizeHex(val) {
+    if (typeof val !== 'string') return null;
+    const s = val.trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(s)) return s;
+    if (/^#[0-9a-f]{3}$/.test(s)) return '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+    return null;
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt((normalizeHex(hex) || '#000000').slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function nearestPaletteColor(hex, palette) {
+    if (!palette.length) return hex;
+    const [r, g, b] = hexToRgb(hex);
+    let best = palette[0];
+    let bestD = Infinity;
+    for (const c of palette) {
+      const [cr, cg, cb] = hexToRgb(c);
+      const d = (r - cr) * (r - cr) + (g - cg) * (g - cg) + (b - cb) * (b - cb);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    return best;
+  }
+
+  // Project validation & serialization
+  let nextLayerSeq = 10;
+  let nextFrameSeq = 10;
+
+  function makeEmptyPixels(size) {
+    return new Array(size * size).fill(null);
+  }
+
+  function cloneProjectData(p) {
+    return {
+      schemaVersion: 1,
+      size: p.size,
+      fps: p.fps,
+      paletteId: p.paletteId,
+      palette: p.palette.slice(),
+      paletteLocked: Boolean(p.paletteLocked),
+      activeLayerId: p.activeLayerId,
+      activeFrameIndex: p.activeFrameIndex,
+      layers: p.layers.map(l => ({ ...l })),
+      frames: p.frames.map(f => {
+        const data = {};
+        for (const l of p.layers) {
+          const srcData = f.data[l.id];
+          data[l.id] = Array.isArray(srcData) ? srcData.slice() : makeEmptyPixels(p.size);
+        }
+        return { id: f.id, data };
+      })
+    };
+  }
+
+  function validateProject(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const size = Number(raw.size);
+    if (!VALID_SIZES.includes(size)) return null;
+    const total = size * size;
+    if (!Array.isArray(raw.layers) || raw.layers.length < 1 || raw.layers.length > MAX_LAYERS) return null;
+    if (!Array.isArray(raw.frames) || raw.frames.length < 1 || raw.frames.length > MAX_FRAMES) return null;
+
+    const palette = Array.isArray(raw.palette)
+      ? raw.palette.map(normalizeHex).filter(Boolean).slice(0, MAX_COLORS)
+      : [];
+    if (palette.length < 1) palette.push('#345747', '#fffef9');
+
+    const layers = [];
+    const seenLayerIds = new Set();
+    for (const l of raw.layers) {
+      if (!l || typeof l.id !== 'string' || !l.id.trim() || seenLayerIds.has(l.id)) return null;
+      seenLayerIds.add(l.id);
+      layers.push({
+        id: l.id.slice(0, 40),
+        name: String(l.name || 'Layer').slice(0, 28),
+        visible: l.visible !== false,
+        locked: Boolean(l.locked),
+        opacity: Math.max(10, Math.min(100, Number(l.opacity) || 100))
+      });
+    }
+
+    const frames = [];
+    const seenFrameIds = new Set();
+    for (let fi = 0; fi < raw.frames.length; fi++) {
+      const f = raw.frames[fi];
+      if (!f || typeof f !== 'object' || !f.data || typeof f.data !== 'object') return null;
+      let id = typeof f.id === 'string' && f.id.trim() ? f.id.slice(0, 40) : 'frame-imp-' + fi;
+      if (seenFrameIds.has(id)) id += '-' + fi;
+      seenFrameIds.add(id);
+      const data = {};
+      for (const l of layers) {
+        const arr = f.data[l.id];
+        if (Array.isArray(arr) && arr.length === total) {
+          data[l.id] = arr.map(px => (px === null || px === '' ? null : normalizeHex(px)));
+        } else {
+          data[l.id] = makeEmptyPixels(size);
+        }
+      }
+      frames.push({ id, data });
+    }
+
+    const fps = Math.max(1, Math.min(24, Math.round(Number(raw.fps) || 6)));
+    const activeLayerId = seenLayerIds.has(raw.activeLayerId) ? raw.activeLayerId : layers[layers.length - 1].id;
+    const activeFrameIndex = Math.max(0, Math.min(frames.length - 1, Math.floor(Number(raw.activeFrameIndex) || 0)));
+    return {
+      schemaVersion: 1,
+      size,
+      fps,
+      paletteId: typeof raw.paletteId === 'string' ? raw.paletteId : 'custom',
+      palette,
+      paletteLocked: Boolean(raw.paletteLocked),
+      layers,
+      frames,
+      activeLayerId,
+      activeFrameIndex
+    };
+  }
+
+  // Load initial project (safe fallback to default Sprout Slime sample)
+  let project;
+  let storageAvailable = true;
+  let recoveredCorrupt = false;
+  let dirtyFlag = false;
+  window.isProjectClean = () => !dirtyFlag;
+
+  try {
+    const raw = localStorage.getItem(PROJECT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const valid = validateProject(parsed);
+      if (valid) {
+        project = valid;
+      } else {
+        recoveredCorrupt = true;
+        project = PixelSamples.createSampleProject();
+      }
+    } else {
+      project = PixelSamples.createSampleProject();
+    }
+  } catch {
+    storageAvailable = false;
+    recoveredCorrupt = false;
+    project = PixelSamples.createSampleProject();
+  }
+  if (!project) project = PixelSamples.createSampleProject();
+
+  let saveTimer = 0;
+  function scheduleSave() {
+    dirtyFlag = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(PROJECT_KEY, JSON.stringify(project));
+      } catch {
+        if (storageAvailable) {
+          storageAvailable = false;
+          showToast(t('storageWarn'), { durationMs: 3200 });
+        }
+      }
+    }, 350);
+  }
+
+  // Undo / Redo stack
+  let undoStack = [];
+  let redoStack = [];
+  function pushUndo() {
+    undoStack.push(cloneProjectData(project));
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons() {
+    el('undoBtn').disabled = undoStack.length === 0;
+    el('redoBtn').disabled = redoStack.length === 0;
+  }
+  function doUndo() {
+    if (!undoStack.length) return;
+    redoStack.push(cloneProjectData(project));
+    project = undoStack.pop();
+    if (!project.palette.includes(activeColor)) activeColor = project.palette[0] || '#2c382f';
+    renderAll();
+    updateHistoryButtons();
+    scheduleSave();
+  }
+  function doRedo() {
+    if (!redoStack.length) return;
+    undoStack.push(cloneProjectData(project));
+    project = redoStack.pop();
+    if (!project.palette.includes(activeColor)) activeColor = project.palette[0] || '#2c382f';
+    renderAll();
+    updateHistoryButtons();
+    scheduleSave();
+  }
+
+  // Tool & UI state
+  let activeTool = 'pencil';
+  let activeColor = project.palette[2] || project.palette[0] || '#345747';
+  let symmetry = 'off'; // off | h | v | hv
+  let showGrid = true;
+  let showOnion = false;
+  let rectFilled = false;
+  let previewBgMode = 0; // 0 checker, 1 white, 2 dark
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let isPlaying = !prefersReduced;
+  let previewFrameIdx = 0;
+  let lastFrameTime = 0;
+  let mobileTab = 'palette';
+
+  // Canvas & contexts
+  const mainCanvas = el('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d');
+  const previewCanvas = el('previewCanvas');
+  const previewCtx = previewCanvas.getContext('2d');
+  const miniPreviewCanvas = el('miniPreviewCanvas');
+  const miniPreviewCtx = miniPreviewCanvas.getContext('2d');
+  const exportPreviewCanvas = el('exportPreviewCanvas');
+  const exportPreviewCtx = exportPreviewCanvas.getContext('2d');
+
+  // Offscreen compositing canvas
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+  function getActiveFrame() {
+    return project.frames[project.activeFrameIndex] || project.frames[0];
+  }
+  function getActiveLayer() {
+    return project.layers.find(l => l.id === project.activeLayerId) || project.layers[project.layers.length - 1];
+  }
+  function ensureActivePixels() {
+    const f = getActiveFrame();
+    const l = getActiveLayer();
+    if (!f.data[l.id] || f.data[l.id].length !== project.size * project.size) {
+      f.data[l.id] = makeEmptyPixels(project.size);
+    }
+    return f.data[l.id];
+  }
+
+  // Composite a single frame to RGBA Uint8ClampedArray (size x size)
+  function compositeFrameRgba(frame, bgHex = null) {
+    const n = project.size;
+    if (offCanvas.width !== n || offCanvas.height !== n) {
+      offCanvas.width = n;
+      offCanvas.height = n;
+    }
+    offCtx.clearRect(0, 0, n, n);
+    if (bgHex) {
+      offCtx.fillStyle = bgHex;
+      offCtx.fillRect(0, 0, n, n);
+    }
+    for (const layer of project.layers) {
+      if (!layer.visible) continue;
+      const pixels = frame.data[layer.id];
+      if (!pixels) continue;
+      offCtx.globalAlpha = Math.max(0.05, Math.min(1, (layer.opacity ?? 100) / 100));
+      for (let y = 0; y < n; y++) {
+        const row = y * n;
+        for (let x = 0; x < n; x++) {
+          const hex = pixels[row + x];
+          if (!hex) continue;
+          offCtx.fillStyle = hex;
+          offCtx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    offCtx.globalAlpha = 1;
+    return offCtx.getImageData(0, 0, n, n).data;
+  }
+
+  function drawFrameCrisp(ctx, width, height, frame, bgHex = null) {
+    const n = project.size;
+    const rgba = compositeFrameRgba(frame, bgHex);
+    const cellW = width / n;
+    const cellH = height / n;
+    ctx.clearRect(0, 0, width, height);
+    if (bgHex) {
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = (y * n + x) * 4;
+        const a = rgba[i + 3];
+        if (a === 0) continue;
+        ctx.fillStyle = `rgba(${rgba[i]},${rgba[i + 1]},${rgba[i + 2]},${(a / 255).toFixed(3)})`;
+        const px = Math.floor(x * cellW);
+        const py = Math.floor(y * cellH);
+        const pw = Math.ceil((x + 1) * cellW) - px;
+        const ph = Math.ceil((y + 1) * cellH) - py;
+        ctx.fillRect(px, py, pw, ph);
+      }
+    }
+  }
+
+  // Geometry helpers
+  function symmetricPoints(x, y) {
+    const n = project.size;
+    const pts = [[x, y]];
+    const mx = n - 1 - x;
+    const my = n - 1 - y;
+    if (symmetry === 'h' || symmetry === 'hv') pts.push([mx, y]);
+    if (symmetry === 'v' || symmetry === 'hv') pts.push([x, my]);
+    if (symmetry === 'hv') pts.push([mx, my]);
+    const seen = new Set();
+    return pts.filter(([px, py]) => {
+      if (px < 0 || py < 0 || px >= n || py >= n) return false;
+      const k = py * n + px;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  function bresenhamLine(x0, y0, x1, y1) {
+    const pts = [];
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    let cx = x0, cy = y0;
+    while (true) {
+      pts.push([cx, cy]);
+      if (cx === x1 && cy === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; cx += sx; }
+      if (e2 <= dx) { err += dx; cy += sy; }
+    }
+    return pts;
+  }
+
+  function rectPoints(x0, y0, x1, y1, filled) {
+    const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+    const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
+    const pts = [];
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (filled || x === minX || x === maxX || y === minY || y === maxY) pts.push([x, y]);
+      }
+    }
+    return pts;
+  }
+
+  function floodFill(pixels, startX, startY, newColor) {
+    const n = project.size;
+    if (startX < 0 || startY < 0 || startX >= n || startY >= n) return;
+    const target = pixels[startY * n + startX] || null;
+    if (target === newColor) return;
+    const stack = [[startX, startY]];
+    const visited = new Uint8Array(n * n);
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      const idx = y * n + x;
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+      if ((pixels[idx] || null) !== target) continue;
+      pixels[idx] = newColor;
+      if (x > 0) stack.push([x - 1, y]);
+      if (x + 1 < n) stack.push([x + 1, y]);
+      if (y > 0) stack.push([x, y - 1]);
+      if (y + 1 < n) stack.push([x, y + 1]);
+    }
+  }
+
+  // Drawing preview overlay (for line / rect drag)
+  let dragPreviewPoints = null;
+  let pointerState = null;
+
+  function renderMainCanvas() {
+    const rect = el('canvasFrame').getBoundingClientRect();
+    const cssSize = Math.max(200, Math.round(rect.width || 480));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetPx = Math.round(cssSize * dpr);
+    if (mainCanvas.width !== targetPx || mainCanvas.height !== targetPx) {
+      mainCanvas.width = targetPx;
+      mainCanvas.height = targetPx;
+    }
+    const n = project.size;
+    const cell = targetPx / n;
+    mainCtx.clearRect(0, 0, targetPx, targetPx);
+    mainCtx.imageSmoothingEnabled = false;
+
+    // Onion skin (previous frame ghost)
+    if (showOnion && project.frames.length > 1) {
+      const prevIdx = (project.activeFrameIndex - 1 + project.frames.length) % project.frames.length;
+      const prevRgba = compositeFrameRgba(project.frames[prevIdx], null);
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          const i = (y * n + x) * 4;
+          if (prevRgba[i + 3] < 20) continue;
+          mainCtx.fillStyle = `rgba(176, 92, 82, ${((prevRgba[i + 3] / 255) * 0.28).toFixed(3)})`;
+          mainCtx.fillRect(Math.floor(x * cell), Math.floor(y * cell), Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+
+    // Current frame composite
+    drawFrameCrisp(mainCtx, targetPx, targetPx, getActiveFrame(), null);
+
+    // Shape drag preview
+    if (dragPreviewPoints && dragPreviewPoints.length) {
+      mainCtx.fillStyle = activeColor;
+      mainCtx.globalAlpha = 0.85;
+      for (const [x, y] of dragPreviewPoints) {
+        for (const [sx, sy] of symmetricPoints(x, y)) {
+          mainCtx.fillRect(Math.floor(sx * cell), Math.floor(sy * cell), Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+      mainCtx.globalAlpha = 1;
+    }
+
+    // Pixel grid
+    if (showGrid && n <= 48) {
+      mainCtx.strokeStyle = 'rgba(44, 56, 47, 0.14)';
+      mainCtx.lineWidth = Math.max(1, dpr * 0.75);
+      mainCtx.beginPath();
+      for (let i = 1; i < n; i++) {
+        const p = Math.round(i * cell) + 0.5;
+        mainCtx.moveTo(p, 0);
+        mainCtx.lineTo(p, targetPx);
+        mainCtx.moveTo(0, p);
+        mainCtx.lineTo(targetPx, p);
+      }
+      mainCtx.stroke();
+    }
+
+    // Symmetry guide lines
+    if (symmetry !== 'off') {
+      mainCtx.save();
+      mainCtx.strokeStyle = 'rgba(52, 87, 71, 0.65)';
+      mainCtx.lineWidth = Math.max(1.5, dpr * 1.4);
+      mainCtx.setLineDash([5 * dpr, 4 * dpr]);
+      mainCtx.beginPath();
+      if (symmetry === 'h' || symmetry === 'hv') {
+        const midX = Math.round(targetPx / 2) + 0.5;
+        mainCtx.moveTo(midX, 0); mainCtx.lineTo(midX, targetPx);
+      }
+      if (symmetry === 'v' || symmetry === 'hv') {
+        const midY = Math.round(targetPx / 2) + 0.5;
+        mainCtx.moveTo(0, midY); mainCtx.lineTo(targetPx, midY);
+      }
+      mainCtx.stroke();
+      mainCtx.restore();
+    }
+  }
+
+  function canvasCellFromEvent(ev) {
+    const rect = mainCanvas.getBoundingClientRect();
+    const n = project.size;
+    const x = Math.floor(((ev.clientX - rect.left) / rect.width) * n);
+    const y = Math.floor(((ev.clientY - rect.top) / rect.height) * n);
+    return [
+      Math.max(0, Math.min(n - 1, x)),
+      Math.max(0, Math.min(n - 1, y))
+    ];
+  }
+
+  function canDrawActiveLayer() {
+    const l = getActiveLayer();
+    if (!l.visible) {
+      showToast(t('layerHiddenWarn'), { durationMs: 1800 });
+      return false;
+    }
+    if (l.locked) {
+      showToast(t('layerLockedWarn'), { durationMs: 1800 });
+      return false;
+    }
+    return true;
+  }
+
+  function applyColorPoints(pts, color) {
+    const pixels = ensureActivePixels();
+    const n = project.size;
+    for (const [x, y] of pts) {
+      for (const [sx, sy] of symmetricPoints(x, y)) {
+        pixels[sy * n + sx] = color;
+      }
+    }
+  }
+
+  function pickColorAt(x, y) {
+    const n = project.size;
+    const rgba = compositeFrameRgba(getActiveFrame(), null);
+    const i = (y * n + x) * 4;
+    if (rgba[i + 3] < 20) return;
+    const hex = '#' + [rgba[i], rgba[i + 1], rgba[i + 2]]
+      .map(v => v.toString(16).padStart(2, '0')).join('');
+    activeColor = project.paletteLocked ? nearestPaletteColor(hex, project.palette) : hex;
+    el('colorPicker').value = activeColor;
+    el('activeColorChip').style.background = activeColor;
+    renderPalette();
+  }
+
+  mainCanvas.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    const [x, y] = canvasCellFromEvent(ev);
+    el('coordBadge').textContent = `${x}, ${y}`;
+
+    if (activeTool === 'eyedropper') {
+      pickColorAt(x, y);
+      setTool('pencil');
+      return;
+    }
+    if (!canDrawActiveLayer()) return;
+
+    mainCanvas.setPointerCapture(ev.pointerId);
+    const strokeColor = project.paletteLocked
+      ? nearestPaletteColor(activeColor, project.palette)
+      : activeColor;
+
+    if (activeTool === 'fill') {
+      pushUndo();
+      const pixels = ensureActivePixels();
+      for (const [sx, sy] of symmetricPoints(x, y)) {
+        floodFill(pixels, sx, sy, strokeColor);
+      }
+      renderMainCanvas();
+      renderFrameStrip();
+      renderPreviewFrame(project.activeFrameIndex);
+      scheduleSave();
+      return;
+    }
+
+    pointerState = { id: ev.pointerId, startX: x, startY: y, lastX: x, lastY: y, strokeColor };
+    if (activeTool === 'pencil' || activeTool === 'eraser') {
+      pushUndo();
+      applyColorPoints([[x, y]], activeTool === 'eraser' ? null : strokeColor);
+      renderMainCanvas();
+    } else if (activeTool === 'line' || activeTool === 'rect') {
+      dragPreviewPoints = [[x, y]];
+      renderMainCanvas();
+    }
+  });
+
+  mainCanvas.addEventListener('pointermove', ev => {
+    const [x, y] = canvasCellFromEvent(ev);
+    el('coordBadge').textContent = `${x}, ${y}`;
+    if (!pointerState || ev.pointerId !== pointerState.id) return;
+    if (x === pointerState.lastX && y === pointerState.lastY) return;
+
+    if (activeTool === 'pencil' || activeTool === 'eraser') {
+      const pts = bresenhamLine(pointerState.lastX, pointerState.lastY, x, y);
+      applyColorPoints(pts, activeTool === 'eraser' ? null : pointerState.strokeColor);
+      pointerState.lastX = x;
+      pointerState.lastY = y;
+      renderMainCanvas();
+    } else if (activeTool === 'line') {
+      dragPreviewPoints = bresenhamLine(pointerState.startX, pointerState.startY, x, y);
+      pointerState.lastX = x;
+      pointerState.lastY = y;
+      renderMainCanvas();
+    } else if (activeTool === 'rect') {
+      dragPreviewPoints = rectPoints(pointerState.startX, pointerState.startY, x, y, rectFilled);
+      pointerState.lastX = x;
+      pointerState.lastY = y;
+      renderMainCanvas();
+    }
+  });
+
+  function finishStroke(ev) {
+    if (!pointerState || (ev && ev.pointerId !== pointerState.id)) return;
+    if ((activeTool === 'line' || activeTool === 'rect') && dragPreviewPoints) {
+      pushUndo();
+      applyColorPoints(dragPreviewPoints, pointerState.strokeColor);
+      dragPreviewPoints = null;
+    }
+    pointerState = null;
+    renderMainCanvas();
+    renderFrameStrip();
+    renderPreviewFrame(project.activeFrameIndex);
+    scheduleSave();
+  }
+  mainCanvas.addEventListener('pointerup', finishStroke);
+  mainCanvas.addEventListener('pointercancel', finishStroke);
+  mainCanvas.addEventListener('pointerleave', () => {
+    if (!pointerState) el('coordBadge').textContent = t('coordsReady');
+  });
+
+  // Tool switching
+  function setTool(tool) {
+    activeTool = tool;
+    for (const btn of document.querySelectorAll('[data-tool]')) {
+      const active = btn.dataset.tool === tool;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    el('rectFillToggle').hidden = tool !== 'rect';
+  }
+  for (const btn of document.querySelectorAll('[data-tool]')) {
+    btn.onclick = () => setTool(btn.dataset.tool);
+  }
+  el('rectFillToggle').onclick = () => {
+    rectFilled = !rectFilled;
+    el('rectFillToggle').textContent = rectFilled ? t('rectFilled') : t('rectOutline');
+    el('rectFillToggle').setAttribute('aria-pressed', rectFilled ? 'true' : 'false');
+  };
+
+  el('undoBtn').onclick = doUndo;
+  el('redoBtn').onclick = doRedo;
+
+  const symCycle = ['off', 'h', 'v', 'hv'];
+  function updateSymUI() {
+    const keyMap = { off: 'symNone', h: 'symH', v: 'symV', hv: 'symHV' };
+    el('symLabel').textContent = t(keyMap[symmetry]);
+    el('symToggle').setAttribute('aria-pressed', symmetry !== 'off' ? 'true' : 'false');
+    el('symToggle').classList.toggle('active', symmetry !== 'off');
+  }
+  el('symToggle').onclick = () => {
+    symmetry = symCycle[(symCycle.indexOf(symmetry) + 1) % symCycle.length];
+    updateSymUI();
+    renderMainCanvas();
+  };
+
+  el('gridToggle').onclick = () => {
+    showGrid = !showGrid;
+    el('gridToggle').classList.toggle('active', showGrid);
+    el('gridToggle').setAttribute('aria-pressed', showGrid ? 'true' : 'false');
+    renderMainCanvas();
+  };
+  el('onionToggle').onclick = () => {
+    showOnion = !showOnion;
+    el('onionToggle').classList.toggle('active', showOnion);
+    el('onionToggle').setAttribute('aria-pressed', showOnion ? 'true' : 'false');
+    renderMainCanvas();
+  };
+
+  // Mobile Tabs
+  function setMobileTab(tab) {
+    mobileTab = tab;
+    el('workspace').dataset.mobileTab = tab;
+    for (const btn of document.querySelectorAll('[data-tab]')) {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+  }
+  for (const btn of document.querySelectorAll('[data-tab]')) {
+    btn.onclick = () => setMobileTab(btn.dataset.tab);
+  }
+  setMobileTab('palette');
+
+  // Palette rendering & logic
+  function renderPalettePresets() {
+    const select = el('palettePreset');
+    select.replaceChildren();
+    for (const pal of PixelSamples.PRESET_PALETTES) {
+      const label = currentLang === 'zh-TW' ? pal.nameZh : pal.nameEn;
+      select.add(new Option(label, pal.id));
+    }
+    select.value = PixelSamples.PRESET_PALETTES.some(p => p.id === project.paletteId)
+      ? project.paletteId : PixelSamples.PRESET_PALETTES[0].id;
+    select.disabled = project.paletteLocked;
+  }
+
+  function renderPalette() {
+    const grid = el('swatchGrid');
+    grid.replaceChildren();
+    el('colorPicker').value = normalizeHex(activeColor) || '#345747';
+    el('activeColorChip').style.background = activeColor;
+    el('paletteLockBtn').setAttribute('aria-pressed', project.paletteLocked ? 'true' : 'false');
+    el('paletteLockBtn').classList.toggle('active', project.paletteLocked);
+    el('paletteLockLabel').textContent = project.paletteLocked ? t('paletteLocked') : t('paletteUnlocked');
+    el('paletteLockPath').setAttribute('d', project.paletteLocked
+      ? 'M8 11V8a4 4 0 0 1 8 0v3'
+      : 'M8 11V8a4 4 0 0 1 7.6-1.7');
+    el('palettePreset').disabled = project.paletteLocked;
+    el('addColorBtn').disabled = project.paletteLocked;
+    el('replaceColorBtn').disabled = project.paletteLocked;
+    el('removeColorBtn').disabled = project.paletteLocked || project.palette.length <= 1;
+
+    project.palette.forEach(hex => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch' + (hex.toLowerCase() === activeColor.toLowerCase() ? ' selected' : '');
+      btn.style.background = hex;
+      btn.setAttribute('aria-label', hex);
+      btn.setAttribute('aria-pressed', hex.toLowerCase() === activeColor.toLowerCase() ? 'true' : 'false');
+      btn.onclick = () => {
+        activeColor = hex;
+        if (activeTool === 'eraser') setTool('pencil');
+        renderPalette();
+      };
+      grid.append(btn);
+    });
+  }
+
+  el('paletteLockBtn').onclick = () => {
+    project.paletteLocked = !project.paletteLocked;
+    if (project.paletteLocked && !project.palette.includes(activeColor)) {
+      activeColor = nearestPaletteColor(activeColor, project.palette);
+    }
+    renderPalette();
+    scheduleSave();
+  };
+
+  el('palettePreset').onchange = () => {
+    if (project.paletteLocked) {
+      showToast(t('paletteLockWarn'));
+      renderPalettePresets();
+      return;
+    }
+    const chosen = PixelSamples.PRESET_PALETTES.find(p => p.id === el('palettePreset').value);
+    if (!chosen) return;
+    pushUndo();
+    project.paletteId = chosen.id;
+    project.palette = chosen.colors.slice();
+    activeColor = project.palette[0];
+    renderPalette();
+    scheduleSave();
+  };
+
+  el('colorPicker').oninput = () => {
+    const hex = normalizeHex(el('colorPicker').value);
+    if (!hex) return;
+    activeColor = project.paletteLocked ? nearestPaletteColor(hex, project.palette) : hex;
+    el('activeColorChip').style.background = activeColor;
+  };
+
+  el('addColorBtn').onclick = () => {
+    if (project.paletteLocked) return showToast(t('paletteLockWarn'));
+    if (project.palette.length >= MAX_COLORS) return showToast(t('maxColors'));
+    const hex = normalizeHex(el('colorPicker').value);
+    if (!hex) return;
+    if (!project.palette.includes(hex)) {
+      pushUndo();
+      project.palette.push(hex);
+      project.paletteId = 'custom';
+      activeColor = hex;
+      renderPalette();
+      scheduleSave();
+    }
+  };
+
+  el('replaceColorBtn').onclick = () => {
+    if (project.paletteLocked) return showToast(t('paletteLockWarn'));
+    const newHex = normalizeHex(el('colorPicker').value);
+    const oldHex = normalizeHex(activeColor);
+    const idx = project.palette.findIndex(c => c.toLowerCase() === oldHex?.toLowerCase());
+    if (!newHex || idx === -1 || newHex === oldHex) return;
+    pushUndo();
+    const targetOld = project.palette[idx];
+    project.palette[idx] = newHex;
+    project.paletteId = 'custom';
+    // Update every frame & layer using that swatch (Indexed Palette feel)
+    for (const f of project.frames) {
+      for (const l of project.layers) {
+        const arr = f.data[l.id];
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] && arr[i].toLowerCase() === targetOld.toLowerCase()) arr[i] = newHex;
+        }
+      }
+    }
+    activeColor = newHex;
+    renderAll();
+    scheduleSave();
+  };
+
+  el('removeColorBtn').onclick = () => {
+    if (project.paletteLocked) return showToast(t('paletteLockWarn'));
+    if (project.palette.length <= 1) return;
+    const idx = project.palette.findIndex(c => c.toLowerCase() === activeColor.toLowerCase());
+    if (idx === -1) return;
+    pushUndo();
+    project.palette.splice(idx, 1);
+    project.paletteId = 'custom';
+    activeColor = project.palette[Math.max(0, idx - 1)];
+    renderPalette();
+    scheduleSave();
+  };
+
+  // Layers panel (top visual = highest z-order = end of project.layers array)
+  function createSvg(pathD, extra = '') {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon icon-sm');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', pathD);
+    svg.append(p);
+    if (extra) {
+      const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      p2.setAttribute('cx', '12'); p2.setAttribute('cy', '12'); p2.setAttribute('r', '2.6');
+      svg.append(p2);
+    }
+    return svg;
+  }
+
+  function renderLayers() {
+    const list = el('layerList');
+    list.replaceChildren();
+    for (let i = project.layers.length - 1; i >= 0; i--) {
+      const layer = project.layers[i];
+      const item = document.createElement('div');
+      item.className = 'layer-item' +
+        (layer.id === project.activeLayerId ? ' active' : '') +
+        (!layer.visible ? ' hidden-layer' : '');
+      item.setAttribute('role', 'listitem');
+
+      const visBtn = document.createElement('button');
+      visBtn.type = 'button';
+      visBtn.className = 'layer-toggle' + (layer.visible ? ' on' : '');
+      visBtn.setAttribute('aria-label', t('layerVisible'));
+      visBtn.setAttribute('aria-pressed', layer.visible ? 'true' : 'false');
+      visBtn.append(layer.visible
+        ? createSvg('M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z', 'eye')
+        : createSvg('M3 3l18 18M10.6 10.6A2.5 2.5 0 0 0 14 14M6.5 6.5C3.9 8.2 2 12 2 12s4 6 10 6c1.9 0 3.6-.5 5-1.3M15.4 6.5A10.7 10.7 0 0 1 22 12s-1.2 1.8-3 3.4'));
+      visBtn.onclick = () => {
+        layer.visible = !layer.visible;
+        renderLayers();
+        renderMainCanvas();
+        renderFrameStrip();
+        renderPreviewFrame(previewFrameIdx);
+        scheduleSave();
+      };
+
+      const nameBtn = document.createElement('button');
+      nameBtn.type = 'button';
+      nameBtn.className = 'layer-name-btn';
+      nameBtn.textContent = layer.name;
+      nameBtn.setAttribute('aria-pressed', layer.id === project.activeLayerId ? 'true' : 'false');
+      nameBtn.onclick = () => {
+        project.activeLayerId = layer.id;
+        renderLayers();
+      };
+      nameBtn.ondblclick = () => {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = layer.name;
+        input.maxLength = 28;
+        input.style.width = '100%';
+        input.style.minHeight = '28px';
+        input.style.font = 'inherit';
+        input.setAttribute('aria-label', t('renameLayer'));
+        const commit = () => {
+          const val = input.value.trim();
+          if (val) layer.name = val;
+          renderLayers();
+          scheduleSave();
+        };
+        input.onblur = commit;
+        input.onkeydown = e => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') renderLayers();
+        };
+        nameBtn.replaceWith(input);
+        input.focus();
+        input.select();
+      };
+
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'layer-toggle' + (layer.locked ? ' on' : '');
+      lockBtn.setAttribute('aria-label', t('layerLock'));
+      lockBtn.setAttribute('aria-pressed', layer.locked ? 'true' : 'false');
+      lockBtn.append(layer.locked
+        ? createSvg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z')
+        : createSvg('M7 11V8a5 5 0 0 1 9.3-2.5M5 11h14v10H5z'));
+      lockBtn.onclick = () => {
+        layer.locked = !layer.locked;
+        renderLayers();
+        scheduleSave();
+      };
+
+      item.append(visBtn, nameBtn, lockBtn);
+      list.append(item);
+    }
+
+    const active = getActiveLayer();
+    el('layerOpacity').value = String(active.opacity ?? 100);
+    el('layerOpacityVal').textContent = (active.opacity ?? 100) + '%';
+    const idx = project.layers.findIndex(l => l.id === active.id);
+    el('layerUpBtn').disabled = idx >= project.layers.length - 1;
+    el('layerDownBtn').disabled = idx <= 0;
+    el('mergeLayerBtn').disabled = idx <= 0;
+    el('delLayerBtn').disabled = project.layers.length <= 1;
+    el('addLayerBtn').disabled = project.layers.length >= MAX_LAYERS;
+    el('dupLayerBtn').disabled = project.layers.length >= MAX_LAYERS;
+  }
+
+  el('addLayerBtn').onclick = () => {
+    if (project.layers.length >= MAX_LAYERS) return showToast(t('maxLayers'));
+    pushUndo();
+    const id = 'layer-' + (++nextLayerSeq);
+    const layer = { id, name: t('layerDefault', { n: project.layers.length + 1 }), visible: true, locked: false, opacity: 100 };
+    project.layers.push(layer);
+    for (const f of project.frames) f.data[id] = makeEmptyPixels(project.size);
+    project.activeLayerId = id;
+    renderLayers();
+    scheduleSave();
+  };
+
+  el('dupLayerBtn').onclick = () => {
+    if (project.layers.length >= MAX_LAYERS) return showToast(t('maxLayers'));
+    pushUndo();
+    const srcIdx = project.layers.findIndex(l => l.id === project.activeLayerId);
+    const srcLayer = project.layers[srcIdx];
+    const id = 'layer-' + (++nextLayerSeq);
+    const copy = { ...srcLayer, id, name: (srcLayer.name + ' copy').slice(0, 28), locked: false };
+    project.layers.splice(srcIdx + 1, 0, copy);
+    for (const f of project.frames) f.data[id] = (f.data[srcLayer.id] || makeEmptyPixels(project.size)).slice();
+    project.activeLayerId = id;
+    renderAll();
+    scheduleSave();
+  };
+
+  el('layerUpBtn').onclick = () => {
+    const idx = project.layers.findIndex(l => l.id === project.activeLayerId);
+    if (idx >= project.layers.length - 1) return;
+    pushUndo();
+    [project.layers[idx], project.layers[idx + 1]] = [project.layers[idx + 1], project.layers[idx]];
+    renderAll();
+    scheduleSave();
+  };
+
+  el('layerDownBtn').onclick = () => {
+    const idx = project.layers.findIndex(l => l.id === project.activeLayerId);
+    if (idx <= 0) return;
+    pushUndo();
+    [project.layers[idx], project.layers[idx - 1]] = [project.layers[idx - 1], project.layers[idx]];
+    renderAll();
+    scheduleSave();
+  };
+
+  el('mergeLayerBtn').onclick = () => {
+    const idx = project.layers.findIndex(l => l.id === project.activeLayerId);
+    if (idx <= 0) return;
+    pushUndo();
+    const upper = project.layers[idx];
+    const lower = project.layers[idx - 1];
+    for (const f of project.frames) {
+      const dst = f.data[lower.id] || makeEmptyPixels(project.size);
+      const srcPixels = f.data[upper.id] || [];
+      for (let i = 0; i < dst.length; i++) {
+        if (srcPixels[i]) dst[i] = srcPixels[i];
+      }
+      f.data[lower.id] = dst;
+      delete f.data[upper.id];
+    }
+    project.layers.splice(idx, 1);
+    project.activeLayerId = lower.id;
+    renderAll();
+    scheduleSave();
+  };
+
+  el('delLayerBtn').onclick = () => {
+    if (project.layers.length <= 1) return showToast(t('minOneLayer'));
+    const backup = cloneProjectData(project);
+    pushUndo();
+    const idx = project.layers.findIndex(l => l.id === project.activeLayerId);
+    const removed = project.layers[idx];
+    project.layers.splice(idx, 1);
+    for (const f of project.frames) delete f.data[removed.id];
+    project.activeLayerId = project.layers[Math.max(0, idx - 1)].id;
+    renderAll();
+    scheduleSave();
+    showToast(t('deletedLayer'), {
+      durationMs: 4000,
+      actionLabel: t('undo'),
+      onAction: () => { project = backup; renderAll(); scheduleSave(); }
+    });
+  };
+
+  el('layerOpacity').oninput = () => {
+    const active = getActiveLayer();
+    active.opacity = Number(el('layerOpacity').value);
+    el('layerOpacityVal').textContent = active.opacity + '%';
+    renderMainCanvas();
+    renderFrameStrip();
+    renderPreviewFrame(previewFrameIdx);
+    scheduleSave();
+  };
+
+  // Timeline / Frames
+  function renderFrameStrip() {
+    const strip = el('frameStrip');
+    strip.replaceChildren();
+    project.frames.forEach((frame, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'frame-card' + (idx === project.activeFrameIndex ? ' active' : '');
+      card.setAttribute('role', 'listitem');
+      card.setAttribute('aria-pressed', idx === project.activeFrameIndex ? 'true' : 'false');
+      card.setAttribute('aria-label', t('frameLabel', { n: idx + 1 }));
+
+      const thumb = document.createElement('canvas');
+      thumb.width = 64;
+      thumb.height = 64;
+      drawFrameCrisp(thumb.getContext('2d'), 64, 64, frame, null);
+
+      const label = document.createElement('span');
+      label.className = 'frame-num';
+      label.textContent = String(idx + 1);
+
+      card.append(thumb, label);
+      card.onclick = () => {
+        project.activeFrameIndex = idx;
+        renderMainCanvas();
+        renderFrameStrip();
+        if (!isPlaying) renderPreviewFrame(idx);
+      };
+      strip.append(card);
+    });
+
+    el('moveFrameLeftBtn').disabled = project.activeFrameIndex <= 0;
+    el('moveFrameRightBtn').disabled = project.activeFrameIndex >= project.frames.length - 1;
+    el('delFrameBtn').disabled = project.frames.length <= 1;
+    el('addFrameBtn').disabled = project.frames.length >= MAX_FRAMES;
+    el('dupFrameBtn').disabled = project.frames.length >= MAX_FRAMES;
+  }
+
+  el('addFrameBtn').onclick = () => {
+    if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
+    pushUndo();
+    const id = 'frame-' + (++nextFrameSeq);
+    const data = {};
+    for (const l of project.layers) data[l.id] = makeEmptyPixels(project.size);
+    project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
+    project.activeFrameIndex += 1;
+    renderMainCanvas();
+    renderFrameStrip();
+    scheduleSave();
+  };
+
+  el('dupFrameBtn').onclick = () => {
+    if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
+    pushUndo();
+    const srcFrame = getActiveFrame();
+    const id = 'frame-' + (++nextFrameSeq);
+    const data = {};
+    for (const l of project.layers) data[l.id] = (srcFrame.data[l.id] || makeEmptyPixels(project.size)).slice();
+    project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
+    project.activeFrameIndex += 1;
+    renderMainCanvas();
+    renderFrameStrip();
+    scheduleSave();
+  };
+
+  el('moveFrameLeftBtn').onclick = () => {
+    const i = project.activeFrameIndex;
+    if (i <= 0) return;
+    pushUndo();
+    [project.frames[i - 1], project.frames[i]] = [project.frames[i], project.frames[i - 1]];
+    project.activeFrameIndex = i - 1;
+    renderFrameStrip();
+    scheduleSave();
+  };
+
+  el('moveFrameRightBtn').onclick = () => {
+    const i = project.activeFrameIndex;
+    if (i >= project.frames.length - 1) return;
+    pushUndo();
+    [project.frames[i + 1], project.frames[i]] = [project.frames[i], project.frames[i + 1]];
+    project.activeFrameIndex = i + 1;
+    renderFrameStrip();
+    scheduleSave();
+  };
+
+  el('delFrameBtn').onclick = () => {
+    if (project.frames.length <= 1) return showToast(t('minOneFrame'));
+    const backup = cloneProjectData(project);
+    pushUndo();
+    project.frames.splice(project.activeFrameIndex, 1);
+    project.activeFrameIndex = Math.min(project.activeFrameIndex, project.frames.length - 1);
+    previewFrameIdx = Math.min(previewFrameIdx, project.frames.length - 1);
+    renderMainCanvas();
+    renderFrameStrip();
+    renderPreviewFrame(previewFrameIdx);
+    scheduleSave();
+    showToast(t('deletedFrame'), {
+      durationMs: 4000,
+      actionLabel: t('undo'),
+      onAction: () => { project = backup; renderAll(); scheduleSave(); }
+    });
+  };
+
+  // Animation preview loop
+  function renderPreviewFrame(idx) {
+    const frame = project.frames[idx % project.frames.length] || project.frames[0];
+    drawFrameCrisp(previewCtx, previewCanvas.width, previewCanvas.height, frame, null);
+    drawFrameCrisp(miniPreviewCtx, miniPreviewCanvas.width, miniPreviewCanvas.height, frame, null);
+  }
+
+  function updatePlayUI() {
+    el('playPauseBtn').setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
+    el('playPauseLabel').textContent = isPlaying ? t('pause') : t('play');
+    el('playPauseIcon').setAttribute('d', isPlaying
+      ? 'M8 5h3v14H8zM14 5h3v14h-3z'
+      : 'M8 5v14l11-7Z');
+  }
+  el('playPauseBtn').onclick = () => {
+    isPlaying = !isPlaying;
+    updatePlayUI();
+  };
+  el('miniPlayBtn').onclick = () => {
+    if (mobileTab !== 'frames') setMobileTab('frames');
+    else { isPlaying = !isPlaying; updatePlayUI(); }
+  };
+  el('fpsSlider').oninput = () => {
+    project.fps = Number(el('fpsSlider').value);
+    el('fpsValue').textContent = String(project.fps);
+    scheduleSave();
+  };
+  el('previewBgBtn').onclick = () => {
+    previewBgMode = (previewBgMode + 1) % 3;
+    const stage = el('previewStage');
+    stage.classList.toggle('bg-white', previewBgMode === 1);
+    stage.classList.toggle('bg-dark', previewBgMode === 2);
+  };
+
+  function animate(ts) {
+    if (isPlaying && project.frames.length > 0) {
+      const interval = 1000 / Math.max(1, project.fps);
+      if (ts - lastFrameTime >= interval) {
+        previewFrameIdx = (previewFrameIdx + 1) % project.frames.length;
+        renderPreviewFrame(previewFrameIdx);
+        lastFrameTime = ts;
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+  // Help & Settings actions
+  const helpDialog = el('helpDialog');
+  el('help').onclick = () => helpDialog.showModal();
+
+  el('canvasSizeSelect').onchange = async () => {
+    const newSize = Number(el('canvasSizeSelect').value);
+    if (!VALID_SIZES.includes(newSize) || newSize === project.size) return;
+    const ok = await askConfirm(t('canvasSize'), t('resizeConfirm', { size: newSize }));
+    if (!ok) {
+      el('canvasSizeSelect').value = String(project.size);
+      return;
+    }
+    pushUndo();
+    project.size = newSize;
+    for (const f of project.frames) {
+      for (const l of project.layers) f.data[l.id] = makeEmptyPixels(newSize);
+    }
+    project.frames = [project.frames[0]];
+    project.activeFrameIndex = 0;
+    renderAll();
+    scheduleSave();
+  };
+
+  el('loadSampleBtn').onclick = async () => {
+    const ok = await askConfirm(t('loadSample'), t('sampleConfirm'));
+    if (!ok) return;
+    pushUndo();
+    project = PixelSamples.createSampleProject();
+    activeColor = project.palette[2] || project.palette[0];
+    renderAll();
+    scheduleSave();
+    helpDialog.close();
+  };
+
+  el('clearLayerBtn').onclick = () => {
+    if (!canDrawActiveLayer()) return;
+    const backup = cloneProjectData(project);
+    pushUndo();
+    const f = getActiveFrame();
+    f.data[project.activeLayerId] = makeEmptyPixels(project.size);
+    renderMainCanvas();
+    renderFrameStrip();
+    renderPreviewFrame(project.activeFrameIndex);
+    scheduleSave();
+    helpDialog.close();
+    showToast(t('clearedLayer'), {
+      durationMs: 4000,
+      actionLabel: t('undo'),
+      onAction: () => { project = backup; renderAll(); scheduleSave(); }
+    });
+  };
+
+  // Export & Backup
+  const exportDialog = el('exportDialog');
+  function getExportConfig() {
+    const requested = Number(el('exportScaleSelect').value) || 16;
+    const maxAllowed = Math.max(1, Math.floor(MAX_EXPORT_DIM / project.size));
+    const scale = Math.min(requested, maxAllowed);
+    const bgChoice = el('exportBgSelect').value;
+    const bgHex = bgChoice === 'white' ? '#fffef9' : bgChoice === 'dark' ? '#222925' : null;
+    return { scale, bgHex };
+  }
+  function updateExportPreview() {
+    const { scale, bgHex } = getExportConfig();
+    const dim = project.size * scale;
+    el('exportDimLabel').textContent = `${dim} × ${dim} px`;
+    drawFrameCrisp(exportPreviewCtx, exportPreviewCanvas.width, exportPreviewCanvas.height, getActiveFrame(), bgHex);
+  }
+  el('openExport').onclick = () => {
+    updateExportPreview();
+    exportDialog.showModal();
+  };
+  el('exportScaleSelect').onchange = updateExportPreview;
+  el('exportBgSelect').onchange = updateExportPreview;
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('exportDone', { name: filename }));
+  }
+
+  function renderScaledFrameCanvas(frame, scale, bgHex) {
+    const n = project.size;
+    const w = n * scale;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = w;
+    const ctx = c.getContext('2d');
+    const rgba = compositeFrameRgba(frame, bgHex);
+    if (bgHex) { ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, w); }
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = (y * n + x) * 4;
+        const a = rgba[i + 3];
+        if (a === 0) continue;
+        ctx.fillStyle = `rgba(${rgba[i]},${rgba[i + 1]},${rgba[i + 2]},${(a / 255).toFixed(3)})`;
+        ctx.fillRect(x * scale, y * scale, scale, scale);
+      }
+    }
+    return c;
+  }
+
+  el('exportPngBtn').onclick = () => {
+    try {
+      const { scale, bgHex } = getExportConfig();
+      const c = renderScaledFrameCanvas(getActiveFrame(), scale, bgHex);
+      c.toBlob(blob => {
+        if (!blob) return showToast(t('exportFailed'));
+        triggerDownload(blob, `pixel-art-${project.size}x${project.size}-${scale}x.png`);
+      }, 'image/png');
+    } catch { showToast(t('exportFailed')); }
+  };
+
+  el('exportSheetBtn').onclick = () => {
+    try {
+      const { scale, bgHex } = getExportConfig();
+      const frameDim = project.size * scale;
+      const safeScale = frameDim * project.frames.length > 4096
+        ? Math.max(1, Math.floor(4096 / (project.size * project.frames.length)))
+        : scale;
+      const sDim = project.size * safeScale;
+      const sheet = document.createElement('canvas');
+      sheet.width = sDim * project.frames.length;
+      sheet.height = sDim;
+      const sCtx = sheet.getContext('2d');
+      project.frames.forEach((f, idx) => {
+        const fc = renderScaledFrameCanvas(f, safeScale, bgHex);
+        sCtx.drawImage(fc, idx * sDim, 0);
+      });
+      sheet.toBlob(blob => {
+        if (!blob) return showToast(t('exportFailed'));
+        triggerDownload(blob, `pixel-sheet-${project.frames.length}f-${safeScale}x.png`);
+      }, 'image/png');
+    } catch { showToast(t('exportFailed')); }
+  };
+
+  el('exportGifBtn').onclick = () => {
+    try {
+      const { scale, bgHex } = getExportConfig();
+      const safeScale = Math.min(scale, Math.max(1, Math.floor(512 / project.size)));
+      const outDim = project.size * safeScale;
+      const framesRgba = project.frames.map(f => {
+        const fc = renderScaledFrameCanvas(f, safeScale, bgHex);
+        return fc.getContext('2d').getImageData(0, 0, outDim, outDim).data;
+      });
+      const bytes = GifEncoder.encode({
+        width: outDim,
+        height: outDim,
+        frames: framesRgba,
+        delayCs: Math.round(100 / Math.max(1, project.fps)),
+        transparent: bgHex === null,
+        bgHex: bgHex || '#fffef9',
+        paletteHex: project.palette
+      });
+      const blob = new Blob([bytes], { type: 'image/gif' });
+      triggerDownload(blob, `pixel-sprite-${project.size}x${project.size}.gif`);
+    } catch { showToast(t('exportFailed')); }
+  };
+
+  el('exportJsonBtn').onclick = () => {
+    try {
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, `pixel-art-project-${project.size}x${project.size}.json`);
+    } catch { showToast(t('exportFailed')); }
+  };
+
+  el('importJsonBtn').onclick = () => el('importJsonInput').click();
+  el('importJsonInput').onchange = async () => {
+    const file = el('importJsonInput').files?.[0];
+    el('importJsonInput').value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const valid = validateProject(parsed);
+      if (!valid) return showToast(t('importInvalid'), { durationMs: 3200 });
+      pushUndo();
+      project = valid;
+      activeColor = project.palette[0] || '#345747';
+      renderAll();
+      scheduleSave();
+      showToast(t('importDone'));
+    } catch {
+      showToast(t('importInvalid'), { durationMs: 3200 });
+    }
+  };
+
+  // Share summary + optional PNG file (R053 / R102)
+  el('shareBtn').onclick = async () => {
+    const summary = t('shareText', {
+      size: project.size,
+      frames: project.frames.length,
+      layers: project.layers.length,
+      fps: project.fps
+    });
+    const shareUrl = location.protocol === 'https:'
+      ? location.origin + location.pathname
+      : 'https://peterkuo.github.io/pixel-sprite-pad/';
+    const fullText = `${summary}\n${shareUrl}`;
+
+    if (typeof navigator.share === 'function') {
+      try {
+        const payload = { title: coreT('appTitle'), text: summary, url: shareUrl };
+        if (typeof navigator.canShare === 'function') {
+          const { scale, bgHex } = getExportConfig();
+          const c = renderScaledFrameCanvas(getActiveFrame(), Math.min(scale, 16), bgHex);
+          const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+          if (blob) {
+            const file = new File([blob], 'pixel-art.png', { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) payload.files = [file];
+          }
+        }
+        await navigator.share(payload);
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(fullText);
+      showToast(t('copied'));
+    } catch {
+      showToast(summary, { durationMs: 3500 });
+    }
+  };
+
+  // PWA install prompt
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', ev => {
+    ev.preventDefault();
+    deferredInstall = ev;
+    el('installPromptBtn').hidden = false;
+  });
+  el('installPromptBtn').onclick = async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch {}
+    deferredInstall = null;
+    el('installPromptBtn').hidden = true;
+  };
+
+  // Error banner buttons
+  el('errorReloadBtn').onclick = () => location.replace(location.href);
+  el('errorResetBtn').onclick = () => {
+    try { localStorage.removeItem(PROJECT_KEY); } catch {}
+    location.replace(location.href);
+  };
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', ev => {
+    if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+    if (document.querySelector('dialog[open]')) return;
+    const mod = ev.ctrlKey || ev.metaKey;
+    const k = ev.key.toLowerCase();
+    if (mod && k === 'z') {
+      ev.preventDefault();
+      if (ev.shiftKey) doRedo();
+      else doUndo();
+      return;
+    }
+    if (mod && k === 'y') {
+      ev.preventDefault();
+      doRedo();
+      return;
+    }
+    if (mod) return;
+    if (k === 'b') setTool('pencil');
+    else if (k === 'e') setTool('eraser');
+    else if (k === 'g') setTool('fill');
+    else if (k === 'i') setTool('eyedropper');
+    else if (k === 'l') setTool('line');
+    else if (k === 'r') setTool('rect');
+    else if (k === '?') helpDialog.showModal();
+    else if (ev.code === 'Space') {
+      ev.preventDefault();
+      isPlaying = !isPlaying;
+      updatePlayUI();
+    }
+  });
+
+  // Language initialization & translation
+  const langSelect = el('language');
+  langSelect.add(new Option('', 'auto'));
+  for (const [code, info] of Object.entries(messages)) langSelect.add(new Option(info.name, code));
+
+  function translate() {
+    currentLang = langChoice || detectLanguage(navigator.languages, navigator.language);
+    const core = messages[currentLang] || messages.en;
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = core.appTitle;
+    el('appTitle').textContent = core.appTitle;
+    el('version').textContent = RELEASE + ' · Beta';
+    langSelect.options[0].textContent = core.auto;
+    langSelect.value = langChoice || 'auto';
+
+    for (const id of ['language', 'help', 'close']) {
+      if (el(id)) el(id).setAttribute('aria-label', core[id]);
+    }
+    if (el('closeExport')) el('closeExport').setAttribute('aria-label', core.close);
+    if (el('closeConfirm')) el('closeConfirm').setAttribute('aria-label', core.close);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      node.textContent = core[node.dataset.text] || messages.en[node.dataset.text] || '';
+    }
+    for (const node of document.querySelectorAll('[data-ui]')) {
+      node.textContent = t(node.dataset.ui);
+    }
+    setRichText(el('helpDraw'), t('helpDraw'));
+    setRichText(el('helpPalette'), t('helpPalette'));
+    setRichText(el('helpAnimate'), t('helpAnimate'));
+    setRichText(el('helpExport'), t('helpExport'));
+    setRichText(el('helpShortcuts'), t('helpShortcuts'));
+    el('rectFillToggle').textContent = rectFilled ? t('rectFilled') : t('rectOutline');
+    updateSymUI();
+    updatePlayUI();
+    renderPalettePresets();
+    renderPalette();
+    renderLayers();
+    renderFrameStrip();
+    el('coordBadge').textContent = t('coordsReady');
+
+    const fb = el('feedback');
+    if (fb) {
+      const params = new URLSearchParams({ app: 'pixel-sprite-pad', v: RELEASE, lang: currentLang });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+
+  langSelect.onchange = () => {
+    langChoice = matchLanguage(langSelect.value);
+    try {
+      if (langChoice) localStorage.setItem(LANG_KEY, langChoice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+  function renderAll() {
+    el('canvasSizeBadge').textContent = `${project.size}×${project.size}`;
+    el('canvasSizeSelect').value = String(project.size);
+    el('fpsSlider').value = String(project.fps);
+    el('fpsValue').textContent = String(project.fps);
+    renderPalettePresets();
+    renderPalette();
+    renderLayers();
+    renderFrameStrip();
+    renderMainCanvas();
+    renderPreviewFrame(previewFrameIdx);
+    updateHistoryButtons();
+  }
+
+  // Keep canvas crisp on resize
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => renderMainCanvas()).observe(el('canvasFrame'));
+  } else {
+    window.addEventListener('resize', renderMainCanvas);
+  }
+
+  translate();
+  renderAll();
+  if (recoveredCorrupt) {
+    showToast(t('corruptRecovered'), { durationMs: 3600 });
+  }
+})();
+</script>
+</body>
+</html>

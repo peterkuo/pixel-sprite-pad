@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Pixel Art Pad — a clean, offline pixel art and sprite animation editor with layers, palette lock, symmetry, and crisp PNG or GIF export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pixel Art Pad">
+  <meta property="og:description" content="Draw crisp pixel art and animated sprites offline with layers, palette lock, symmetry, and one-click PNG or GIF export. Zero ads, zero accounts.">
+  <title>Pixel Art Pad</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./gif.js"></script>
+  <script defer src="./samples.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle">Pixel Art Pad</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <button id="openExport" class="btn-primary" type="button" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span data-ui="export">Export</span>
+        </button>
+        <button id="help" class="btn-icon" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <!-- Left panel (desktop) / Tool bar + Palette tab (mobile) -->
+      <aside class="rail rail-left" aria-label="Tools and palette">
+        <section class="panel tools-panel" aria-label="Drawing tools">
+          <div class="tool-grid" role="group" aria-label="Tools">
+            <button id="toolPencil" class="tool-btn active" type="button" data-tool="pencil" aria-pressed="true" title="Pencil (B)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5ZM13 7l4 4"/></svg>
+              <span data-ui="toolPencil">Pencil</span>
+            </button>
+            <button id="toolEraser" class="tool-btn" type="button" data-tool="eraser" aria-pressed="false" title="Eraser (E)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4-9.5 9.5a2 2 0 0 1-1.4.6H6l-2.5-2.5a2 2 0 0 1 0-2.8L16 4ZM5 20h15"/></svg>
+              <span data-ui="toolEraser">Eraser</span>
+            </button>
+            <button id="toolFill" class="tool-btn" type="button" data-tool="fill" aria-pressed="false" title="Fill (G)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 11-8-8-8.5 8.5a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11ZM5 2l5 5M2 13h15M20 16c0 1.4 1.5 2.5 1.5 3.6a1.5 1.5 0 0 1-3 0c0-1.1 1.5-2.2 1.5-3.6Z"/></svg>
+              <span data-ui="toolFill">Fill</span>
+            </button>
+            <button id="toolEyedropper" class="tool-btn" type="button" data-tool="eyedropper" aria-pressed="false" title="Pick color (I)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-3 3-5-5 3-3ZM14 7 5 16l-1 4 4-1 9-9"/></svg>
+              <span data-ui="toolEyedropper">Pick</span>
+            </button>
+            <button id="toolLine" class="tool-btn" type="button" data-tool="line" aria-pressed="false" title="Line (L)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg>
+              <span data-ui="toolLine">Line</span>
+            </button>
+            <button id="toolRect" class="tool-btn" type="button" data-tool="rect" aria-pressed="false" title="Rectangle (R)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+              <span data-ui="toolRect">Rect</span>
+            </button>
+          </div>
+
+          <div class="sub-actions">
+            <button id="undoBtn" class="mini-btn" type="button" title="Undo (Ctrl+Z)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg>
+              <span class="sr-only-mobile" data-ui="undo">Undo</span>
+            </button>
+            <button id="redoBtn" class="mini-btn" type="button" title="Redo (Ctrl+Shift+Z)" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10"/></svg>
+              <span class="sr-only-mobile" data-ui="redo">Redo</span>
+            </button>
+            <button id="symToggle" class="mini-btn" type="button" title="Symmetry" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4 8l5 4-5 4V8ZM20 8l-5 4 5 4V8Z"/></svg>
+              <span id="symLabel">Off</span>
+            </button>
+            <button id="gridToggle" class="mini-btn active" type="button" aria-pressed="true" title="Grid">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><rect x="3" y="3" width="18" height="18" rx="1"/></svg>
+              <span class="sr-only-mobile" data-ui="grid">Grid</span>
+            </button>
+            <button id="onionToggle" class="mini-btn" type="button" aria-pressed="false" title="Onion skin">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5" opacity=".45"/></svg>
+              <span class="sr-only-mobile" data-ui="onion">Onion</span>
+            </button>
+          </div>
+        </section>
+
+        <nav class="mobile-tabs" role="tablist" aria-label="Editor panels">
+          <button id="tabPalette" class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="palette" data-ui="tabPalette">Palette</button>
+          <button id="tabLayers" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="layers" data-ui="tabLayers">Layers</button>
+          <button id="tabFrames" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="frames" data-ui="tabFrames">Frames</button>
+        </nav>
+
+        <section class="panel palette-panel" data-panel="palette" aria-label="Palette">
+          <div class="panel-head">
+            <h2 data-ui="palette">Palette</h2>
+            <button id="paletteLockBtn" class="chip-btn" type="button" aria-pressed="false">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="paletteLockPath" d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>
+              <span id="paletteLockLabel">Unlocked</span>
+            </button>
+          </div>
+          <div class="palette-controls">
+            <label class="sr-only" for="palettePreset" data-ui="presetPalette">Preset palette</label>
+            <select id="palettePreset" aria-label="Preset palette"></select>
+            <div class="swatch-actions">
+              <label class="color-picker-wrap" title="Current color">
+                <span class="sr-only">Color picker</span>
+                <input id="colorPicker" type="color" value="#345747" aria-label="Color picker">
+              </label>
+              <button id="addColorBtn" class="icon-sq" type="button" aria-label="Add color" title="Add color">+</button>
+              <button id="replaceColorBtn" class="icon-sq" type="button" aria-label="Update pixels" title="Update pixels">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg>
+              </button>
+              <button id="removeColorBtn" class="icon-sq" type="button" aria-label="Remove color" title="Remove color">−</button>
+            </div>
+          </div>
+          <div id="swatchGrid" class="swatch-grid" role="group" aria-label="Colors"></div>
+        </section>
+      </aside>
+
+      <!-- Center canvas stage -->
+      <section class="stage-column" aria-label="Canvas workspace">
+        <div class="stage-meta">
+          <div class="stage-badges" dir="ltr">
+            <span id="canvasSizeBadge" class="mono-badge">16×16</span>
+            <span id="coordBadge" class="mono-badge">Ready</span>
+            <button id="rectFillToggle" class="chip-btn" type="button" hidden aria-pressed="false">Outline</button>
+          </div>
+          <div class="stage-right">
+            <button id="miniPlayBtn" class="mini-preview-btn" type="button" aria-label="Preview animation">
+              <canvas id="miniPreviewCanvas" width="32" height="32"></canvas>
+            </button>
+            <span id="activeColorChip" class="active-color-chip" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="mainCanvas" width="512" height="512" aria-label="Pixel canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Frame timeline bar -->
+        <section class="panel timeline-panel" data-panel="frames" aria-label="Animation frames">
+          <div class="panel-head timeline-head">
+            <h2 data-ui="frames">Frames</h2>
+            <div class="timeline-actions">
+              <button id="addFrameBtn" class="icon-sq" type="button" aria-label="New frame" title="New frame">+</button>
+              <button id="dupFrameBtn" class="icon-sq" type="button" aria-label="Duplicate frame" title="Duplicate frame">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+              <button id="moveFrameLeftBtn" class="icon-sq" type="button" aria-label="Move frame left" title="Move left">←</button>
+              <button id="moveFrameRightBtn" class="icon-sq" type="button" aria-label="Move frame right" title="Move right">→</button>
+              <button id="delFrameBtn" class="icon-sq danger-soft" type="button" aria-label="Delete frame" title="Delete frame">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="frameStrip" class="frame-strip" role="list" aria-label="Frames"></div>
+        </section>
+      </section>
+
+      <!-- Right panel: Preview + Layers -->
+      <aside class="rail rail-right" aria-label="Preview and layers">
+        <section class="panel preview-panel" data-panel="frames" aria-label="Animation preview">
+          <div class="panel-head">
+            <h2 data-ui="preview">Preview</h2>
+            <button id="previewBgBtn" class="icon-sq" type="button" aria-label="Switch preview background" title="Switch preview background">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h8V4h8v8h-8v8H4Z" opacity=".25" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="preview-stage" id="previewStage">
+            <canvas id="previewCanvas" width="160" height="160" aria-label="Animated sprite preview"></canvas>
+          </div>
+          <div class="preview-controls">
+            <button id="playPauseBtn" class="play-btn" type="button" aria-pressed="true">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path id="playPauseIcon" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg>
+              <span id="playPauseLabel">Pause</span>
+            </button>
+            <label class="fps-control" for="fpsSlider">
+              <span data-ui="fps">FPS</span>
+              <input id="fpsSlider" type="range" min="1" max="24" value="6" step="1">
+              <output id="fpsValue" dir="ltr">6</output>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel layers-panel" data-panel="layers" aria-label="Layers">
+          <div class="panel-head">
+            <h2 data-ui="layers">Layers</h2>
+            <div class="layer-head-actions">
+              <button id="addLayerBtn" class="icon-sq" type="button" aria-label="Add layer" title="Add layer">+</button>
+              <button id="dupLayerBtn" class="icon-sq" type="button" aria-label="Duplicate layer" title="Duplicate layer">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+              <button id="layerUpBtn" class="icon-sq" type="button" aria-label="Move layer up" title="Move up">↑</button>
+              <button id="layerDownBtn" class="icon-sq" type="button" aria-label="Move layer down" title="Move down">↓</button>
+              <button id="mergeLayerBtn" class="icon-sq" type="button" aria-label="Merge down" title="Merge down">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+              </button>
+              <button id="delLayerBtn" class="icon-sq danger-soft" type="button" aria-label="Delete layer" title="Delete layer">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="layerList" class="layer-list" role="list"></div>
+          <div class="layer-opacity-row">
+            <label for="layerOpacity" data-ui="layerOpacity">Opacity</label>
+            <input id="layerOpacity" type="range" min="10" max="100" value="100" step="5">
+            <output id="layerOpacityVal" dir="ltr">100%</output>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Help Dialog (first dialog so site.js references it cleanly) -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="setting-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-row">
+        <label for="canvasSizeSelect" data-ui="canvasSize">Canvas size</label>
+        <select id="canvasSizeSelect" aria-label="Canvas size">
+          <option value="8">8 × 8</option>
+          <option value="16" selected>16 × 16</option>
+          <option value="24">24 × 24</option>
+          <option value="32">32 × 32</option>
+          <option value="48">48 × 48</option>
+          <option value="64">64 × 64</option>
+        </select>
+      </div>
+      <div class="inline-btns">
+        <button id="loadSampleBtn" class="btn-soft" type="button" data-ui="loadSample">Load sample</button>
+        <button id="clearLayerBtn" class="btn-soft danger-soft" type="button" data-ui="clearLayer">Clear layer</button>
+      </div>
+    </div>
+
+    <button id="installPromptBtn" class="btn-soft full-btn" type="button" data-ui="installApp" hidden>Install app</button>
+
+    <section class="help-copy">
+      <h3 data-ui="helpIntroTitle">Quick guide</h3>
+      <p id="helpDraw"></p>
+      <p id="helpPalette"></p>
+      <p id="helpAnimate"></p>
+      <p id="helpExport"></p>
+      <p id="helpShortcuts"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pixel-sprite-pad.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-ui="otherApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pixel-sprite-pad&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <!-- Export & Backup Dialog -->
+  <dialog id="exportDialog" aria-labelledby="exportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportHeading" data-ui="exportTitle">Export &amp; Backup</h2>
+      <button id="closeExport" class="btn-icon" aria-label="Close">×</button>
+    </form>
+
+    <div class="export-preview-box">
+      <canvas id="exportPreviewCanvas" width="160" height="160"></canvas>
+      <div id="exportDimLabel" class="mono-badge" dir="ltr">256 × 256 px</div>
+    </div>
+
+    <div class="setting-row">
+      <label for="exportScaleSelect" data-ui="exportScale">Scale</label>
+      <select id="exportScaleSelect">
+        <option value="1">1×</option>
+        <option value="4">4×</option>
+        <option value="8">8×</option>
+        <option value="16" selected>16×</option>
+        <option value="32">32×</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="exportBgSelect" data-ui="exportBg">Background</label>
+      <select id="exportBgSelect">
+        <option value="transparent" data-ui="bgTransparent">Transparent</option>
+        <option value="white" data-ui="bgWhite">Paper white</option>
+        <option value="dark" data-ui="bgDark">Dark slate</option>
+      </select>
+    </div>
+
+    <div class="export-btns">
+      <button id="exportPngBtn" class="btn-primary full-btn" type="button" data-ui="exportPng">Download PNG (frame)</button>
+      <button id="exportSheetBtn" class="btn-soft full-btn" type="button" data-ui="exportSheet">Download sprite sheet PNG</button>
+      <button id="exportGifBtn" class="btn-soft full-btn" type="button" data-ui="exportGif">Download animated GIF</button>
+      <div class="inline-btns">
+        <button id="exportJsonBtn" class="btn-soft" type="button" data-ui="exportJson">Backup project JSON</button>
+        <button id="importJsonBtn" class="btn-soft" type="button" data-ui="importJson">Import project JSON</button>
+      </div>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
+      <button id="shareBtn" class="btn-soft full-btn" type="button">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg>
+        <span data-ui="shareSummary">Share summary</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="confirmTitle">Confirm</h2>
+      <button id="closeConfirm" class="btn-icon" aria-label="Close">×</button>
+    </form>
+    <p id="confirmMessage"></p>
+    <div class="inline-btns confirm-actions">
+      <button id="confirmCancel" class="btn-soft" type="button" data-ui="cancel">Cancel</button>
+      <button id="confirmOk" class="btn-primary" type="button" data-ui="confirm">Confirm</button>
+    </div>
+  </dialog>
+
+  <div id="errorBanner" class="error-banner" hidden role="alert">
+    <span id="errorBannerText"></span>
+    <div class="inline-btns">
+      <button id="errorReloadBtn" class="btn-soft" type="button">Reload</button>
+      <button id="errorResetBtn" class="btn-soft danger-soft" type="button">Reset data</button>
+    </div>
+  </div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
