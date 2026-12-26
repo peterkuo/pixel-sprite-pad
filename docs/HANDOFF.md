@@ -73,3 +73,11 @@ node tools/preview.mjs
 - **下一步**：由常駐窗口「**GH 發布員**」單線排隊執行建倉（`peterkuo/pixel-sprite-pad`）、推送 `main`、啟用 Pages、線上驗收並投遞 `directory-queue`（`webApps` 公開清單標記 `Beta`）。
 - 轉正前待辦：補齊其餘 16 語系編輯器 UI 精翻、通過 5 角色黑盒假人驗貨（Persona QA）、完成 iOS/Android 實機驗收。
 - 限制：GIF89a 最大輸出邊長安全限制為 512px（PNG 單幀 2048px、Sprite Sheet 總寬 4096px）以防手機瀏覽器記憶體不足。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T13:10:13.734Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pixel-sprite-pad（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pixel-sprite-pad/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pixel-sprite-pad --sync --queue` 投遞至 `webApps` 待合批收錄。
