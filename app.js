@@ -148,6 +148,15 @@
   let nextLayerSeq = 10;
   let nextFrameSeq = 10;
 
+  function freshId(kind) {
+    const entries = kind === 'frame' ? project.frames : project.layers;
+    let id;
+    do {
+      id = kind + '-' + (kind === 'frame' ? ++nextFrameSeq : ++nextLayerSeq);
+    } while (entries.some(entry => entry.id === id));
+    return id;
+  }
+
   function makeEmptyPixels(size) {
     return new Array(size * size).fill(null);
   }
@@ -240,6 +249,7 @@
 
   // Load initial project (safe fallback to default Sprout Slime sample)
   let project;
+  let baseRaw = null;
   let storageAvailable = true;
   let recoveredCorrupt = false;
   let dirtyFlag = false;
@@ -247,6 +257,7 @@
 
   try {
     const raw = localStorage.getItem(PROJECT_KEY);
+    baseRaw = raw;
     if (raw) {
       const parsed = JSON.parse(raw);
       const valid = validateProject(parsed);
@@ -267,20 +278,125 @@
   if (!project) project = PixelSamples.createSampleProject();
 
   let saveTimer = 0;
-  function scheduleSave() {
-    dirtyFlag = true;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(PROJECT_KEY, JSON.stringify(project));
-      } catch {
-        if (storageAvailable) {
-          storageAvailable = false;
-          showToast(t('storageWarn'), { durationMs: 3200 });
-        }
-      }
-    }, 350);
+  let savePending = false;
+  let unsaved = false;
+  let stale = false;
+  let lastWrite = null;
+  const settle = () => new Promise(resolve => setTimeout(resolve, 15));
+
+  function warnStorage() {
+    unsaved = true;
+    showToast(t('storageWarn'), { durationMs: 5200 });
   }
+
+  function showCopies() {
+    const box = el('conflictCopies');
+    box.replaceChildren();
+    try {
+      const raw = localStorage.getItem(PROJECT_KEY);
+      const copies = raw ? JSON.parse(raw).conflicts : null;
+      box.hidden = !Array.isArray(copies) || !copies.length;
+      if (box.hidden) return;
+      const note = document.createElement('p');
+      note.textContent = t('copyHint');
+      box.append(note);
+      for (const [i, copy] of copies.entries()) {
+        const data = validateProject(copy);
+        if (!data) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-soft full-btn';
+        button.textContent = t('copyBackup', { n: i + 1, frames: data.frames.length, layers: data.layers.length });
+        button.onclick = () => {
+          const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+          triggerDownload(blob, 'pixel-art-conflict-' + (i + 1) + '.json');
+        };
+        box.append(button);
+      }
+    } catch { showToast(t('storageWarn')); }
+  }
+
+  function saveSnapshot() {
+    try {
+      const raw = localStorage.getItem(PROJECT_KEY);
+      if (!raw && (baseRaw || stale)) { warnStorage(); return; }
+      const disk = raw ? JSON.parse(raw) : null;
+      const previous = disk && validateProject(disk);
+      if (disk && !previous) { warnStorage(); return; }
+      const copies = Array.isArray(disk?.conflicts) ? disk.conflicts.slice() : [];
+      const changed = raw !== baseRaw && previous &&
+        JSON.stringify(previous) !== JSON.stringify(validateProject(project));
+      // A frame and its layer planes are one unit. Keep both complete
+      // projects instead of combining incompatible layer and frame indices.
+      if (changed) copies.unshift(previous);
+      const revision = crypto.randomUUID();
+      const parent = disk?.revision || '';
+      const next = JSON.stringify({ ...project, revision, parent, conflicts: copies });
+      localStorage.setItem(PROJECT_KEY, next);
+      lastWrite = { revision, parent, base: baseRaw };
+      baseRaw = next;
+      unsaved = stale = false;
+      if (changed) {
+        showToast(t('copySaved'), { durationMs: 5000 });
+        if (exportDialog.open) showCopies();
+      }
+    } catch { warnStorage(); }
+  }
+
+  async function flushProject() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    if (savePending) return;
+    if (!navigator.locks?.request || !storageAvailable) { warnStorage(); return; }
+    savePending = true;
+    try {
+      await navigator.locks.request(PROJECT_KEY, async () => {
+        // Renderer storage events can trail the Web Lock handoff.
+        await settle();
+        saveSnapshot();
+        await settle();
+      });
+    } catch { warnStorage(); }
+    finally {
+      savePending = false;
+      if (unsaved && !saveTimer && retryPending) {
+        retryPending = false;
+        scheduleSave();
+      }
+    }
+  }
+
+  let retryPending = false;
+  function scheduleSave() {
+    dirtyFlag = unsaved = true;
+    retryPending = savePending;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushProject, 350);
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== PROJECT_KEY && event.key !== null) return;
+    try {
+      if (event.newValue !== localStorage.getItem(PROJECT_KEY) || event.newValue === baseRaw) return;
+      const own = lastWrite;
+      lastWrite = null;
+      stale = true;
+      if (exportDialog.open) showCopies();
+      showToast(t('tabChanged'), { durationMs: 4200 });
+      if (!own || !event.newValue) return;
+      const incoming = JSON.parse(event.newValue);
+      if (incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+        baseRaw = own.base;
+        scheduleSave();
+      }
+    } catch { warnStorage(); }
+  });
+
+  window.addEventListener('beforeunload', event => {
+    if (!unsaved) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
 
   // Undo / Redo stack
   let undoStack = [];
@@ -1001,7 +1117,7 @@
   el('addLayerBtn').onclick = () => {
     if (project.layers.length >= MAX_LAYERS) return showToast(t('maxLayers'));
     pushUndo();
-    const id = 'layer-' + (++nextLayerSeq);
+    const id = freshId('layer');
     const layer = { id, name: t('layerDefault', { n: project.layers.length + 1 }), visible: true, locked: false, opacity: 100 };
     project.layers.push(layer);
     for (const f of project.frames) f.data[id] = makeEmptyPixels(project.size);
@@ -1015,7 +1131,7 @@
     pushUndo();
     const srcIdx = project.layers.findIndex(l => l.id === project.activeLayerId);
     const srcLayer = project.layers[srcIdx];
-    const id = 'layer-' + (++nextLayerSeq);
+    const id = freshId('layer');
     const copy = { ...srcLayer, id, name: (srcLayer.name + ' copy').slice(0, 28), locked: false };
     project.layers.splice(srcIdx + 1, 0, copy);
     for (const f of project.frames) f.data[id] = (f.data[srcLayer.id] || makeEmptyPixels(project.size)).slice();
@@ -1132,7 +1248,7 @@
   el('addFrameBtn').onclick = () => {
     if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
     pushUndo();
-    const id = 'frame-' + (++nextFrameSeq);
+    const id = freshId('frame');
     const data = {};
     for (const l of project.layers) data[l.id] = makeEmptyPixels(project.size);
     project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
@@ -1146,7 +1262,7 @@
     if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
     pushUndo();
     const srcFrame = getActiveFrame();
-    const id = 'frame-' + (++nextFrameSeq);
+    const id = freshId('frame');
     const data = {};
     for (const l of project.layers) data[l.id] = (srcFrame.data[l.id] || makeEmptyPixels(project.size)).slice();
     project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
@@ -1311,6 +1427,7 @@
   }
   el('openExport').onclick = () => {
     updateExportPreview();
+    showCopies();
     exportDialog.showModal();
   };
   el('exportScaleSelect').onchange = updateExportPreview;
@@ -1490,9 +1607,21 @@
 
   // Error banner buttons
   el('errorReloadBtn').onclick = () => location.replace(location.href);
-  el('errorResetBtn').onclick = () => {
-    try { localStorage.removeItem(PROJECT_KEY); } catch {}
-    location.replace(location.href);
+  el('errorResetBtn').onclick = async () => {
+    if (!navigator.locks?.request) { warnStorage(); return; }
+    try {
+      await navigator.locks.request(PROJECT_KEY, async () => {
+        await settle();
+        if (localStorage.getItem(PROJECT_KEY) !== baseRaw) {
+          showToast(t('tabChanged'));
+          return;
+        }
+        clearTimeout(saveTimer);
+        retryPending = unsaved = false;
+        localStorage.removeItem(PROJECT_KEY);
+        location.replace(location.href);
+      });
+    } catch { warnStorage(); }
   };
 
   // Keyboard shortcuts
@@ -1613,6 +1742,9 @@
 
   translate();
   renderAll();
+  if (baseRaw && !recoveredCorrupt) {
+    try { if (JSON.parse(baseRaw).conflicts?.length) showToast(t('copySaved'), { durationMs: 5000 }); } catch {}
+  }
   if (recoveredCorrupt) {
     showToast(t('corruptRecovered'), { durationMs: 3600 });
   }

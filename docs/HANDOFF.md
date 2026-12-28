@@ -81,3 +81,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/pixel-sprite-pad/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs pixel-sprite-pad --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## 2026-12-28 · v002 跨頁儲存增量
+
+- PIXEL-SPRITE-PAD-P0-001 改為在 Web Locks 內比對完整專案及同父修訂。不同版本保留完整衝突副本，可從「匯出與備份」下載 JSON，再匯入還原。副本共用瀏覽器配額，無法安全保存時保留分頁並提示匯出。部署前的舊分頁仍使用原版寫法。
+- Chrome 桌機、手機直橫向與單檔驗證原例、反序、同時寫、復原、匯入與新 ID。兩端空白及預填各 10 輪，含清除、延遲事件和第三頁。22 項自動測試、全站 8 道及專案煙霧通過，靜態 0 錯誤 3 警告。
+- [測試範圍](../tools/test-profile.json) 另列待實機，依 R227 r2 限本題獨立增量複驗。P1-001、P2-001 原級暫緩，未發布。

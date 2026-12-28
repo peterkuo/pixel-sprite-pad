@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed",
+  "device": "general",
+  "checkedVersion": "v002",
+  "sources": [
+    {
+      "id": "devices",
+      "kind": "approved",
+      "source": "webapp-kit/design.md",
+      "section": "適用範圍與裝置優先順序",
+      "scope": "一般全裝置工具的共同起點",
+      "reason": "依實際用途確認輸入與支援範圍",
+      "version": "2026-12-28"
+    },
+    {
+      "id": "project",
+      "kind": "approved",
+      "source": "AGENTS.md",
+      "section": "pixel-sprite-pad",
+      "scope": "pixel-sprite-pad",
+      "reason": "本機多畫格圖層與 JSON 匯入匯出，跨頁不得靜默覆蓋已存版本。",
+      "version": "v001"
+    },
+    {
+      "id": "decision",
+      "kind": "approved",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "願景、憲法與真人原話",
+      "scope": "pixel-sprite-pad",
+      "reason": "本機多畫格圖層與 JSON 匯入匯出，跨頁不得靜默覆蓋已存版本。",
+      "version": "v001"
+    },
+    {
+      "id": "limits",
+      "kind": "limitation",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "給人看的技術真相與決策依據",
+      "scope": "pixel-sprite-pad",
+      "reason": "專案只在本機儲存，受限於瀏覽器配額，備份用 JSON。",
+      "version": "v001"
+    },
+    {
+      "id": "usage",
+      "kind": "approved",
+      "source": "README.md",
+      "section": "Key Features",
+      "scope": "pixel-sprite-pad",
+      "reason": "本機多畫格圖層與 JSON 匯入匯出，跨頁不得靜默覆蓋已存版本。",
+      "version": "v001"
+    },
+    {
+      "id": "hardware",
+      "kind": "limitation",
+      "scope": "pixel-sprite-pad",
+      "reason": "畫布觸控、安裝與 JSON 開檔需原生環境。",
+      "source": "docs/HANDOFF.md",
+      "section": "目標與使用情境",
+      "version": "v001"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "save",
+      "name": "同專案並行、重載、衝突與原清除事件",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "sprite"
+        }
+      ]
+    },
+    {
+      "id": "editing",
+      "name": "畫格、圖層與復原重做",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "sprite"
+        }
+      ]
+    },
+    {
+      "id": "backup",
+      "name": "衝突 JSON 備份、匯入與復原",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作",
+          "variant": "sprite"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗",
+          "variant": "sprite"
+        }
+      ]
+    },
+    {
+      "id": "native",
+      "name": "實機觸控、檔案、安裝後重開",
+      "sources": [
+        "devices",
+        "project",
+        "decision",
+        "limits",
+        "usage",
+        "hardware"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "file-picker",
+            "native-download",
+            "touch"
+          ],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可存取檔案與剪貼簿的對應裝置",
+          "fallback": "就地保留分頁與 JSON 備份",
+          "reason": "觸控、安裝與原生檔案存取需實機",
+          "variant": "sprite"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "file-picker",
+            "native-download",
+            "touch"
+          ],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可存取檔案與剪貼簿的對應裝置",
+          "fallback": "就地保留分頁與 JSON 備份",
+          "reason": "觸控、安裝與原生檔案存取需實機",
+          "variant": "sprite"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [
+            "file-picker",
+            "native-download",
+            "touch"
+          ],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1,
+            2
+          ],
+          "minimum": "可存取檔案與剪貼簿的對應裝置",
+          "fallback": "就地保留分頁與 JSON 備份",
+          "reason": "觸控、安裝與原生檔案存取需實機",
+          "variant": "sprite"
+        }
+      ]
+    }
+  ]
+}

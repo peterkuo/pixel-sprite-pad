@@ -1342,6 +1342,7 @@ SOFTWARE.</pre></details>
         <button id="exportJsonBtn" class="btn-soft" type="button" data-ui="exportJson">Backup project JSON</button>
         <button id="importJsonBtn" class="btn-soft" type="button" data-ui="importJson">Import project JSON</button>
       </div>
+      <section id="conflictCopies" hidden></section>
       <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
       <button id="shareBtn" class="btn-soft full-btn" type="button">
         <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg>
@@ -1373,7 +1374,7 @@ SOFTWARE.</pre></details>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2040,6 +2041,10 @@ const uiText = {
     "deletedFrame": "Frame removed.",
     "deletedLayer": "Layer removed.",
     "clearedLayer": "Layer cleared.",
+    "tabChanged": "Another tab saved this project. Different edits will be kept as separate copies.",
+    "copySaved": "Conflict copies are available in Export & Backup.",
+    "copyHint": "Download a previous version, then use Import project JSON to open it.",
+    "copyBackup": "Copy {n} · {frames} frames · {layers} layers · JSON",
     "storageWarn": "Auto-save unavailable in this browser mode. Export JSON to keep your work.",
     "corruptRecovered": "Saved data was damaged. Restored the default sample.",
     "maxLayers": "Maximum of 8 layers reached.",
@@ -2147,6 +2152,10 @@ const uiText = {
     "deletedFrame": "已刪除影格。",
     "deletedLayer": "已刪除圖層。",
     "clearedLayer": "已清空目前圖層。",
+    "tabChanged": "其他分頁已儲存作品。內容不同時會保留兩份。",
+    "copySaved": "「匯出與備份」內有衝突副本。",
+    "copyHint": "下載想找回的版本，再用「匯入專案 JSON」開啟。",
+    "copyBackup": "副本 {n} · {frames} 畫格 · {layers} 圖層 · JSON",
     "storageWarn": "目前瀏覽器無法自動存檔，建議定期匯出 JSON 備份。",
     "corruptRecovered": "偵測到舊存檔損毀，已安全還原預設範例。",
     "maxLayers": "最多支援 8 個圖層。",
@@ -2932,6 +2941,15 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
   let nextLayerSeq = 10;
   let nextFrameSeq = 10;
 
+  function freshId(kind) {
+    const entries = kind === 'frame' ? project.frames : project.layers;
+    let id;
+    do {
+      id = kind + '-' + (kind === 'frame' ? ++nextFrameSeq : ++nextLayerSeq);
+    } while (entries.some(entry => entry.id === id));
+    return id;
+  }
+
   function makeEmptyPixels(size) {
     return new Array(size * size).fill(null);
   }
@@ -3024,6 +3042,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
 
   // Load initial project (safe fallback to default Sprout Slime sample)
   let project;
+  let baseRaw = null;
   let storageAvailable = true;
   let recoveredCorrupt = false;
   let dirtyFlag = false;
@@ -3031,6 +3050,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
 
   try {
     const raw = localStorage.getItem(PROJECT_KEY);
+    baseRaw = raw;
     if (raw) {
       const parsed = JSON.parse(raw);
       const valid = validateProject(parsed);
@@ -3051,20 +3071,125 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
   if (!project) project = PixelSamples.createSampleProject();
 
   let saveTimer = 0;
-  function scheduleSave() {
-    dirtyFlag = true;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(PROJECT_KEY, JSON.stringify(project));
-      } catch {
-        if (storageAvailable) {
-          storageAvailable = false;
-          showToast(t('storageWarn'), { durationMs: 3200 });
-        }
-      }
-    }, 350);
+  let savePending = false;
+  let unsaved = false;
+  let stale = false;
+  let lastWrite = null;
+  const settle = () => new Promise(resolve => setTimeout(resolve, 15));
+
+  function warnStorage() {
+    unsaved = true;
+    showToast(t('storageWarn'), { durationMs: 5200 });
   }
+
+  function showCopies() {
+    const box = el('conflictCopies');
+    box.replaceChildren();
+    try {
+      const raw = localStorage.getItem(PROJECT_KEY);
+      const copies = raw ? JSON.parse(raw).conflicts : null;
+      box.hidden = !Array.isArray(copies) || !copies.length;
+      if (box.hidden) return;
+      const note = document.createElement('p');
+      note.textContent = t('copyHint');
+      box.append(note);
+      for (const [i, copy] of copies.entries()) {
+        const data = validateProject(copy);
+        if (!data) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-soft full-btn';
+        button.textContent = t('copyBackup', { n: i + 1, frames: data.frames.length, layers: data.layers.length });
+        button.onclick = () => {
+          const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+          triggerDownload(blob, 'pixel-art-conflict-' + (i + 1) + '.json');
+        };
+        box.append(button);
+      }
+    } catch { showToast(t('storageWarn')); }
+  }
+
+  function saveSnapshot() {
+    try {
+      const raw = localStorage.getItem(PROJECT_KEY);
+      if (!raw && (baseRaw || stale)) { warnStorage(); return; }
+      const disk = raw ? JSON.parse(raw) : null;
+      const previous = disk && validateProject(disk);
+      if (disk && !previous) { warnStorage(); return; }
+      const copies = Array.isArray(disk?.conflicts) ? disk.conflicts.slice() : [];
+      const changed = raw !== baseRaw && previous &&
+        JSON.stringify(previous) !== JSON.stringify(validateProject(project));
+      // A frame and its layer planes are one unit. Keep both complete
+      // projects instead of combining incompatible layer and frame indices.
+      if (changed) copies.unshift(previous);
+      const revision = crypto.randomUUID();
+      const parent = disk?.revision || '';
+      const next = JSON.stringify({ ...project, revision, parent, conflicts: copies });
+      localStorage.setItem(PROJECT_KEY, next);
+      lastWrite = { revision, parent, base: baseRaw };
+      baseRaw = next;
+      unsaved = stale = false;
+      if (changed) {
+        showToast(t('copySaved'), { durationMs: 5000 });
+        if (exportDialog.open) showCopies();
+      }
+    } catch { warnStorage(); }
+  }
+
+  async function flushProject() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    if (savePending) return;
+    if (!navigator.locks?.request || !storageAvailable) { warnStorage(); return; }
+    savePending = true;
+    try {
+      await navigator.locks.request(PROJECT_KEY, async () => {
+        // Renderer storage events can trail the Web Lock handoff.
+        await settle();
+        saveSnapshot();
+        await settle();
+      });
+    } catch { warnStorage(); }
+    finally {
+      savePending = false;
+      if (unsaved && !saveTimer && retryPending) {
+        retryPending = false;
+        scheduleSave();
+      }
+    }
+  }
+
+  let retryPending = false;
+  function scheduleSave() {
+    dirtyFlag = unsaved = true;
+    retryPending = savePending;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushProject, 350);
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== PROJECT_KEY && event.key !== null) return;
+    try {
+      if (event.newValue !== localStorage.getItem(PROJECT_KEY) || event.newValue === baseRaw) return;
+      const own = lastWrite;
+      lastWrite = null;
+      stale = true;
+      if (exportDialog.open) showCopies();
+      showToast(t('tabChanged'), { durationMs: 4200 });
+      if (!own || !event.newValue) return;
+      const incoming = JSON.parse(event.newValue);
+      if (incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+        baseRaw = own.base;
+        scheduleSave();
+      }
+    } catch { warnStorage(); }
+  });
+
+  window.addEventListener('beforeunload', event => {
+    if (!unsaved) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
 
   // Undo / Redo stack
   let undoStack = [];
@@ -3785,7 +3910,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
   el('addLayerBtn').onclick = () => {
     if (project.layers.length >= MAX_LAYERS) return showToast(t('maxLayers'));
     pushUndo();
-    const id = 'layer-' + (++nextLayerSeq);
+    const id = freshId('layer');
     const layer = { id, name: t('layerDefault', { n: project.layers.length + 1 }), visible: true, locked: false, opacity: 100 };
     project.layers.push(layer);
     for (const f of project.frames) f.data[id] = makeEmptyPixels(project.size);
@@ -3799,7 +3924,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
     pushUndo();
     const srcIdx = project.layers.findIndex(l => l.id === project.activeLayerId);
     const srcLayer = project.layers[srcIdx];
-    const id = 'layer-' + (++nextLayerSeq);
+    const id = freshId('layer');
     const copy = { ...srcLayer, id, name: (srcLayer.name + ' copy').slice(0, 28), locked: false };
     project.layers.splice(srcIdx + 1, 0, copy);
     for (const f of project.frames) f.data[id] = (f.data[srcLayer.id] || makeEmptyPixels(project.size)).slice();
@@ -3916,7 +4041,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
   el('addFrameBtn').onclick = () => {
     if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
     pushUndo();
-    const id = 'frame-' + (++nextFrameSeq);
+    const id = freshId('frame');
     const data = {};
     for (const l of project.layers) data[l.id] = makeEmptyPixels(project.size);
     project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
@@ -3930,7 +4055,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
     if (project.frames.length >= MAX_FRAMES) return showToast(t('maxFrames'));
     pushUndo();
     const srcFrame = getActiveFrame();
-    const id = 'frame-' + (++nextFrameSeq);
+    const id = freshId('frame');
     const data = {};
     for (const l of project.layers) data[l.id] = (srcFrame.data[l.id] || makeEmptyPixels(project.size)).slice();
     project.frames.splice(project.activeFrameIndex + 1, 0, { id, data });
@@ -4095,6 +4220,7 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
   }
   el('openExport').onclick = () => {
     updateExportPreview();
+    showCopies();
     exportDialog.showModal();
   };
   el('exportScaleSelect').onchange = updateExportPreview;
@@ -4274,9 +4400,21 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
 
   // Error banner buttons
   el('errorReloadBtn').onclick = () => location.replace(location.href);
-  el('errorResetBtn').onclick = () => {
-    try { localStorage.removeItem(PROJECT_KEY); } catch {}
-    location.replace(location.href);
+  el('errorResetBtn').onclick = async () => {
+    if (!navigator.locks?.request) { warnStorage(); return; }
+    try {
+      await navigator.locks.request(PROJECT_KEY, async () => {
+        await settle();
+        if (localStorage.getItem(PROJECT_KEY) !== baseRaw) {
+          showToast(t('tabChanged'));
+          return;
+        }
+        clearTimeout(saveTimer);
+        retryPending = unsaved = false;
+        localStorage.removeItem(PROJECT_KEY);
+        location.replace(location.href);
+      });
+    } catch { warnStorage(); }
   };
 
   // Keyboard shortcuts
@@ -4397,6 +4535,9 @@ if (typeof module !== 'undefined') module.exports = { messages, uiText, getUiTex
 
   translate();
   renderAll();
+  if (baseRaw && !recoveredCorrupt) {
+    try { if (JSON.parse(baseRaw).conflicts?.length) showToast(t('copySaved'), { durationMs: 5000 }); } catch {}
+  }
   if (recoveredCorrupt) {
     showToast(t('corruptRecovered'), { durationMs: 3600 });
   }

@@ -17,3 +17,16 @@
 
 ## 📥 近期收件區
 - 2026-12-26：完成 `v001 · Beta` 本機建置與驗收，待 GH 發布員單線建倉、啟用 Pages 與投遞 `directory-queue`。
+## 領域與參考關係
+
+畫格、圖層和各像素平面必須一起保存。舊頁與目前版本內容不同時保留完整 JSON 副本，不按陣列位置拼接。重開或匯入後新增 ID 需避開現有畫格及圖層。
+
+```knowledge-links
+{
+  "app":"pixel-sprite-pad",
+  "domain":"影像／畫布",
+  "secondary":["逐格動畫與本機儲存"],
+  "families":["KNOWLEDGE-IMAGE-CANVAS"],
+  "links":[{"source":"list-match","version":"v004","type":"reference","align":"同父修訂碰撞偵測與鎖內等待跨頁通知","triggers":["storage","R204"],"differences":[]}]
+}
+```
